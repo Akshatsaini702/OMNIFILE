@@ -41,6 +41,12 @@ class AppTest {
     @Before fun start() { Configurator.getInstance().setWaitForIdleTimeout(300).setWaitForSelectorTimeout(1000).setActionAcknowledgmentTimeout(300); sh("logcat -b crash -c"); sh("am force-stop $pkg"); sh("mkdir -p /sdcard/Download/OmniFile"); sh("mkdir -p $shots"); if (!d.isScreenOn) d.wakeUp() }
     @After fun end() { alive("the app"); sh("settings put system user_rotation 0"); sh("settings put system font_scale 1.0") }
 
+    private fun frames() = Regex("Total frames rendered: (\\d+)").find(sh("dumpsys gfxinfo $pkg"))?.groupValues?.get(1)?.toInt() ?: -1
+    /** A still screen must not keep drawing, because that is what empties a battery. Settings and Activity may move while something runs. */
+    @Test fun r_idleScreensRest() { val log = StringBuilder(); val busy = ArrayList<String>(); fun still(n: String, wait: Long = 5000) { nap(wait); val a = frames(); nap(6000); val z = frames(); log.append("$n: ${z - a} frames in 6 s\n"); if (z - a > 6) busy.add("$n ${z - a}") }
+        screen("home"); still("home"); screen("files"); still("files"); screen("tools"); still("tools"); screen("activity"); still("activity"); open("Research paper.pdf"); still("PDF"); tap("More"); still("PDF with a sheet"); d.pressBack(); open("Lab manual.docx"); still("Word"); open("Marks.xlsx"); still("Excel"); open("Seminar.pptx"); still("PowerPoint"); open("plot.py"); still("code"); open("clip.mp4"); still("video, paused"); open("song.mp3"); still("sound, paused")
+        open("River evening.jpg"); still("picture"); slide("Adjust"); still("picture, adjusting"); slide("Crop"); still("picture, cropping"); slide("Text"); type("text", "River"); tap("Add"); still("picture with text"); note("idle.txt", log.toString()); assertTrue(busy.joinToString(), busy.isEmpty()) }
+
     @Test fun a_mainScreens() { val t = sh("am start -W -n $pkg/.MainActivity"); note("startup.txt", t); nap(2500); shot("01_home"); drag(.5f, .75f, .5f, .3f); shot("01_home_scrolled")
         listOf("files" to "02_files", "tools" to "03_tools", "activity" to "04_activity", "settings" to "05_settings").forEach { (s, n) -> screen(s); shot(n); alive(s) }; drag(.5f, .8f, .5f, .25f); shot("05_settings_2"); drag(.5f, .8f, .5f, .25f); shot("05_settings_3") }
     /** Opens every sample. Each must reach a viewer, an editor or an honest explanation without crashing. */

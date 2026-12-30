@@ -74,6 +74,8 @@ object Shrink {
         val shot = if (L == "target") { val a = fit(b, first, target, w); if (keep || first == "webp") a else { val z = fit(b, "webp", target, w); if (a.bytes.size > target || z.dots > a.dots * 1.6) z else a } }
             else { val a = Shot(encode(b, first, q), b.width, b.height, q, first); if (keep || first == "webp" || first == "jpg" && L != "extreme") a else { val z = Shot(encode(b, "webp", q), b.width, b.height, q, "webp"); if (a.bytes.size <= z.bytes.size * 1.15) a else z } }
         val o = Names.free(dir, base, shot.to); o.writeBytes(shot.bytes); val details = shot.to in Images.EXIF_OUT && L == "balanced" && p["strip"] != "true"; if (details) Images.copyExif(f, o)
+        // Flat drawings often pack better untouched than thinned, so an ordinary level never does worse than Lossless.
+        if (own == "png" && L in setOf("balanced", "high", "extreme")) runCatching { lossless(f, fmt, base, keep, dir, w) }.getOrNull()?.let { z -> if (z.file.length() <= o.length()) { o.delete(); return z } else z.file.delete() }
         val less = shot.w < full.first - 1
         return Made(o, "${shot.w} × ${shot.h}" + (if (shot.to == "png") ", ${colours(shot.q)} colours at most" else ", quality ${shot.q}") + (if (own != null && shot.to != own) ". Saved as ${shot.to.uppercase()}, which looks clearly better than ${own.uppercase()} at this size" else ""),
             listOfNotNull(if (less) "size, from ${full.first} × ${full.second}" else null, "fine detail", if (alpha && shot.to == "jpg") "transparency" else null, if (details) null else "camera details").joinToString()) }
