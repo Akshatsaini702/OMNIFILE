@@ -53,7 +53,7 @@ class Sheets private constructor(val book: Workbook, private val separator: Char
 
     // POI's own colour tables need desktop Java's Color class, which Android doesn't have, so indexed colours are looked up here.
     private fun rgb(b: ByteArray?): Int? = b?.takeIf { it.size >= 3 }?.let { val o = it.size - 3; (0xFF shl 24) or ((it[o].toInt() and 255) shl 16) or ((it[o + 1].toInt() and 255) shl 8) or (it[o + 2].toInt() and 255) }
-    private fun indexed(i: Int): Int? { val k = if (i in 0..7) i + 8 else i; if (k !in 8..63) return null; val b = book; return rgb((if (b is HSSFWorkbook) b.internalWorkbook.customPalette else defaults).getColor(k.toShort())) }
+    private fun indexed(i: Int): Int? { val k = if (i in 0..7) i + 8 else i; if (k !in 8..63) return null; val b = book; return rgb((if (b is HSSFWorkbook) b.internalWorkbook.customPalette else defaults).getColor(k)) }
     private fun rgb(c: Color?): Int? = (c as? XSSFColor)?.let { if (it.isIndexed) indexed(it.index.toInt()) else rgb(it.rgbWithTint ?: it.rgb) }
     private fun fillOf(s: CellStyle): Int? = if (s.fillPattern == FillPatternType.NO_FILL) null else if (s is XSSFCellStyle) rgb(s.fillForegroundXSSFColor) else indexed(s.fillForegroundColor.toInt())
     private val looks = HashMap<Short, CellLook>()
