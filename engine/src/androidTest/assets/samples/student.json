@@ -1,0 +1,13 @@
+{
+  "name": "Aarav",
+  "marks": [
+    17,
+    19,
+    8
+  ],
+  "address": {
+    "city": "Pune",
+    "pin": 411001
+  },
+  "ok": true
+}

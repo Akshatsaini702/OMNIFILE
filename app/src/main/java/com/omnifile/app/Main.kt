@@ -93,11 +93,13 @@ val LocalAnim = compositionLocalOf<AnimatedVisibilityScope?> { null }
         when { many != null -> vm.attempt("Opening") { vm.picked = many.map { u -> vm.files.import(u).let { JobInput(it.path, it.name) } }; delay(300); vm.go("tool/convert") }
             i?.action == Intent.ACTION_VIEW && i.data != null -> vm.viewModelScope.launch { delay(300); vm.openUri(i.data!!) }
             i?.action == Intent.ACTION_SEND -> @Suppress("DEPRECATION") i.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)?.let { u -> vm.viewModelScope.launch { delay(300); vm.openUri(u) } }
-            i?.getStringExtra("screen") != null -> vm.viewModelScope.launch { delay(300); vm.go(i.getStringExtra("screen")!!) } } }
+            i?.getStringExtra("screen") in SCREENS -> vm.viewModelScope.launch { delay(300); vm.go(i!!.getStringExtra("screen")!!) } } }
     companion object { @Volatile var visible = false }
 }
 
 private val TABS = listOf("home", "files", "tools", "activity")
+/** Screens another app or a notification may ask for. Nothing here opens a file or starts work. */
+private val SCREENS = TABS + "settings"
 @Composable private fun Root(vm: AppVm) {
     val nav = rememberNavController(); val o = omni
     LaunchedEffect(nav) { vm.go = { r -> if (r in TABS) nav.tab(r) else nav.navigate(r) { launchSingleTop = true } } }

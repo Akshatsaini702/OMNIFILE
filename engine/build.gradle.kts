@@ -6,7 +6,8 @@ plugins {
 android {
     namespace = "com.omnifile.engine"
     compileSdk = 35
-    defaultConfig { minSdk = 29 }
+    defaultConfig { minSdk = 29; testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"; ndk { abiFilters += setOf("arm64-v8a", "armeabi-v7a", "x86_64") } }
+    packaging { resources { excludes += listOf("META-INF/DEPENDENCIES", "META-INF/LICENSE*", "META-INF/NOTICE*", "META-INF/*.md", "META-INF/versions/**", "META-INF/INDEX.LIST", "META-INF/AL2.0", "META-INF/LGPL2.1") } }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     kotlinOptions { jvmTarget = "17" }
     testOptions { unitTests.isReturnDefaultValues = true }
@@ -36,5 +37,6 @@ dependencies {
     api(libs.mlkit.text.hi)
     api(libs.ffmpeg)
     testImplementation(libs.junit)
+    androidTestImplementation(libs.androidx.junit); androidTestImplementation(libs.androidx.runner)
     testImplementation("org.json:json:20240303")
 }
