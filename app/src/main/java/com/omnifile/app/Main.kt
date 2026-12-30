@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
@@ -125,8 +127,8 @@ private val SCREENS = TABS + "settings"
     CompositionLocalProvider(LocalBackdrop provides under) {
     Sheets(sheets)
     vm.busy?.let { Box(Modifier.fillMaxSize(), Alignment.Center) { Box(Modifier.size(170.dp, 130.dp).liquidGlass(28.dp, true)) { Loading(it) } } }
-    vm.toast?.let { m -> LaunchedEffect(m) { delay(2600L + m.length * 35L); vm.toast = null } }
-    Box(Modifier.fillMaxSize().padding(horizontal = 20.dp).statusBarsPadding().padding(top = 10.dp), Alignment.TopCenter) { AnimatedVisibility(vm.toast != null, enter = slideInVertically(o.open()) { -it * 2 } + fadeIn(), exit = slideOutVertically { -it * 2 } + fadeOut()) { var last by remember { mutableStateOf("") }; vm.toast?.let { last = it }; Box(Modifier.widthIn(max = 520.dp).liquidGlass(24.dp, true).press { vm.toast = null }.padding(horizontal = 20.dp, vertical = 14.dp)) { Txt(last, Type.name.copy(fontSize = androidx.compose.ui.unit.TextUnit(15f, androidx.compose.ui.unit.TextUnitType.Sp))) } } }
+    vm.toast?.let { m -> val am = androidx.compose.ui.platform.LocalAccessibilityManager.current; LaunchedEffect(m) { val t = 3200L + m.length * 40L; delay(am?.calculateRecommendedTimeoutMillis(t, containsText = true) ?: t); vm.toast = null } }
+    Box(Modifier.fillMaxSize().padding(horizontal = 20.dp).statusBarsPadding().padding(top = 10.dp), Alignment.TopCenter) { AnimatedVisibility(vm.toast != null, enter = slideInVertically(o.open()) { -it * 2 } + fadeIn(), exit = slideOutVertically { -it * 2 } + fadeOut()) { var last by remember { mutableStateOf("") }; vm.toast?.let { last = it }; Box(Modifier.widthIn(max = 520.dp).semantics { liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite }.liquidGlass(24.dp, true).press { vm.toast = null }.padding(horizontal = 20.dp, vertical = 14.dp)) { Txt(last, Type.name.copy(fontSize = androidx.compose.ui.unit.TextUnit(15f, androidx.compose.ui.unit.TextUnitType.Sp))) } } }
     } }
 }
 private fun tabs(a: String?, b: String?) = a in TABS && b in TABS
