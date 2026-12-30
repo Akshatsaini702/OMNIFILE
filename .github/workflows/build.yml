@@ -1,0 +1,34 @@
+name: Build
+on:
+  push: { branches: [main, dev] }
+  workflow_dispatch:
+permissions: { contents: write }
+concurrency: { group: "build-${{ github.ref }}", cancel-in-progress: true }
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { cache-read-only: false }
+      - name: Compile, unit test and package
+        id: gradle
+        run: |
+          mkdir -p out; set -o pipefail
+          ./gradlew :engine:testDebugUnitTest :app:assembleRelease --continue --console=plain 2>&1 | tee out/build.log
+      - name: Collect results
+        if: always()
+        run: |
+          mkdir -p out; echo "${{ github.sha }} build=${{ steps.gradle.outcome }}" > out/status.txt
+          grep -E "^e: |^w: .*deprecat|FAILURE|error:|FAILED|BUILD|What went wrong|Could not" out/build.log | sort -u | head -400 > out/errors.txt || true
+          cp -r engine/build/test-results/testDebugUnitTest out/unit-tests 2>/dev/null || true
+          ls -la app/build/outputs/apk/release > out/apk.txt 2>/dev/null || true
+      - name: Write logs to the ci-output branch
+        if: always()
+        run: |
+          cd out; git init -q -b ci-output; git add -A
+          git -c user.name=omnifile-ci -c user.email=ci@users.noreply.github.com commit -qm "Build log ${{ github.sha }}"
+          git push -qf https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} ci-output

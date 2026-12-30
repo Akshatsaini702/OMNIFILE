@@ -14,7 +14,7 @@
 body{margin:0}
 </style>
 </helmet>
-<div class="of" data-theme="{{theme}}" style="width: 390px; height: 844px; box-sizing: border-box; position: relative; overflow: hidden">
+<div class="of" data-theme="{{theme}}" style="--g: {{g}}; width: 390px; height: 844px; box-sizing: border-box; position: relative; overflow: hidden">
 <svg width="0" height="0" style="position: absolute" aria-hidden="true"><defs>
 <symbol id="search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"></circle><path d="M16 16l4.5 4.5"></path></symbol>
 <symbol id="gear" viewBox="0 0 24 24"><path d="M4 7h9M18 7h2M4 17h2M11 17h9"></path><circle cx="15.5" cy="7" r="2.5"></circle><circle cx="8.5" cy="17" r="2.5"></circle></symbol>
@@ -57,7 +57,7 @@ body{margin:0}
 <symbol id="move" viewBox="0 0 24 24"><path d="M4 12h14M13 6.500l5.500 5.500-5.500 5.500"></path></symbol>
 <symbol id="trash" viewBox="0 0 24 24"><path d="M4.500 7h15M9.500 7V4.500h5V7M6.500 7l.800 12.500h9.400L17.500 7M10.500 11v5M13.500 11v5"></path></symbol>
 <symbol id="eye" viewBox="0 0 24 24"><path d="M3 12s3.500-6 9-6 9 6 9 6-3.500 6-9 6-9-6-9-6z"></path><circle cx="12" cy="12" r="2.500"></circle></symbol>
-</defs></svg>
+<filter id="lens" x="0" y="0" width="1" height="1" primitiveUnits="objectBoundingBox" color-interpolation-filters="sRGB"><feFlood flood-color="rgb(128,128,0)" result="mid"></feFlood><feFlood x="0" y="0" width=".07" height="1" flood-color="rgb(255,128,0)" result="l"></feFlood><feFlood x=".93" y="0" width=".07" height="1" flood-color="rgb(0,128,0)" result="r"></feFlood><feFlood x="0" y="0" width="1" height=".2" flood-color="rgb(128,255,0)" flood-opacity=".9" result="t"></feFlood><feFlood x="0" y=".8" width="1" height=".2" flood-color="rgb(128,0,0)" flood-opacity=".9" result="b"></feFlood><feMerge result="m"><feMergeNode in="mid"></feMergeNode><feMergeNode in="t"></feMergeNode><feMergeNode in="b"></feMergeNode><feMergeNode in="l"></feMergeNode><feMergeNode in="r"></feMergeNode></feMerge><feGaussianBlur in="m" stdDeviation=".025 .09" result="map"></feGaussianBlur><feDisplacementMap in="SourceGraphic" in2="map" scale=".2" xChannelSelector="R" yChannelSelector="G"></feDisplacementMap></filter></defs></svg>
 
 <div style="position: absolute; left: 18px; right: 18px; top: 96px; height: 500px; background: #fdfdfb; border-radius: 6px; box-shadow: 0 18px 44px var(--shadow); box-sizing: border-box; padding: 34px 32px; color: #16181c; display: flex; flex-direction: column; gap: 12px">
 <h2 style="margin: 0; font-size: 17px; letter-spacing: -.01em">Residential lease agreement</h2>
@@ -97,7 +97,7 @@ body{margin:0}
 
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"theme": {"editor": "enum", "options": ["obsidian", "midnight", "arctic", "aurora", "emerald", "rose", "cyber", "white", "amoled", "sunset"], "default": "obsidian"}, "$preview": {"width": 390, "height": 844}}'>
+<script type="text/x-dc" data-dc-script data-props='{"theme": {"editor": "enum", "options": ["obsidian", "midnight", "arctic", "aurora", "emerald", "rose", "cyber", "white", "amoled", "sunset", "ocean", "monsoon", "saffron", "crimson", "nebula", "copper", "lavender", "mint", "dune", "sky"], "default": "obsidian"}, "glass": {"editor": "range", "min": 0, "max": 100, "step": 5, "unit": "%", "default": 100}, "$preview": {"width": 390, "height": 844}}'>
 class Component extends DCLogic {
   constructor(p) { super(p); this.state = { tool: 'Highlight', ink: 0 }; }
   renderVals() {
@@ -105,7 +105,7 @@ class Component extends DCLogic {
     const K = [['Yellow','#ffe14d'],['Green','#8be08f'],['Blue','#8cc4ff'],['Pink','#ff9dc4'],['Orange','#ffb866']];
     const s = this.state;
     return {
-      theme: this.props.theme ?? 'obsidian', hl: K[s.ink][1], isPages: s.tool === 'Pages', isRedact: s.tool === 'Redact', isColor: !['Pages','Redact','Select'].includes(s.tool),
+      theme: this.props.theme ?? 'obsidian', g: (this.props.glass ?? 100) / 100, hl: K[s.ink][1], isPages: s.tool === 'Pages', isRedact: s.tool === 'Redact', isColor: !['Pages','Redact','Select'].includes(s.tool),
       inks: K.map(([name, c], i) => ({ name, c, ring: i === s.ink ? '2.500px' : '0px', pick: () => this.setState({ ink: i }) })),
       pages: [1,2,3,4,5,6,7].map((n) => ({ n, ring: n === 4 ? '2.500px' : '0px' })),
       tools: T.map(([name, i]) => { const on = s.tool === name; return { name, on, icon: '#' + i, pick: () => this.setState({ tool: name }), fg: on ? 'var(--on)' : 'var(--ink)', bg: on ? 'var(--accent)' : 'transparent' }; })

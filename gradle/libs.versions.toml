@@ -47,6 +47,7 @@ xz = { module = "org.tukaani:xz", version = "1.10" }
 zstd = { module = "com.github.luben:zstd-jni", version = "1.5.6-8" }
 zip4j = { module = "net.lingala.zip4j:zip4j", version = "2.11.5" }
 junrar = { module = "com.github.junrar:junrar", version = "7.5.5" }
+ffmpeg = { module = "com.antonkarpenko:ffmpeg-kit-full", version = "2.2.3" }
 androidsvg = { module = "com.caverock:androidsvg-aar", version = "1.4" }
 snakeyaml = { module = "org.snakeyaml:snakeyaml-engine", version = "2.9" }
 zxing = { module = "com.google.zxing:core", version = "3.5.3" }
