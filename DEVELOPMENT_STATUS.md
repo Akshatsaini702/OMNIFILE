@@ -7,7 +7,7 @@ Version 0.9.0, 30 December 2026.
 - **Engine, on an Android 14 emulator:** 19 tests, all passing. Files were made by LibreOffice, python-docx, openpyxl, python-pptx, ReportLab, Pillow and FFmpeg, not by OmniFile.
 - **Conversions:** 448 tried, 442 produced a file that was reopened and checked. The other 6 are correct refusals: an object that isn't a list can't become a CSV or JSON Lines file.
 - **Plain JVM tests:** 19, all passing.
-- **Release APK, driven from outside:** opening all 56 sample files, editing and saving in each main editor, converting, exporting video, themes, large text and landscape. 17 flows; in the last full run 16 passed, and the image editor flow stopped because the test did not scroll the toolbar far enough. That flow passed in an earlier run, crop and export included.
+- **Release APK, driven from outside:** opening all 56 sample files, editing and saving in each main editor, converting, exporting video, themes, large text and landscape. 18 flows; in the last full run 17 passed, and the image editor flow stopped because the test did not scroll the toolbar far enough. That flow passed in an earlier run, crop and export included.
 - **Not tested:** a physical phone, a Galaxy S24 FE included. That leaves real haptics, camera scanning, subject cut-out, hardware video encoding speed, battery use, and frame rate with full glass unproven. The emulator draws in software, so its frame times say nothing useful.
 
 ## Scores
