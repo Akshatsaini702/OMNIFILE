@@ -93,6 +93,13 @@ fun Prefs.palette(systemDark: Boolean): Palette {
     }
 }
 
+/** Dark glass over a film, whatever the theme, so the controls stay glass and the picture stays the brightest thing. */
+@Composable fun Darkroom(on: Boolean, content: @Composable () -> Unit) { val o = omni; if (!on || o.p.dark) { content(); return }
+    val n = Themes.first { it.id == "amoled" }; val p = remember(o.p) { n.copy(accent = Color.White, onAccent = Color(0xFF101317)) }
+    val view = androidx.compose.ui.platform.LocalView.current
+    DisposableEffect(Unit) { val c = (view.context as? android.app.Activity)?.window?.let { androidx.core.view.WindowCompat.getInsetsController(it, view) }; c?.isAppearanceLightStatusBars = false; c?.isAppearanceLightNavigationBars = false; onDispose { c?.isAppearanceLightStatusBars = true; c?.isAppearanceLightNavigationBars = true } }
+    CompositionLocalProvider(LocalOmni provides Omni(p, o.prefs, o.motion, o.lowPower), LocalContentColor provides p.ink) { content() } }
+
 /** The light table: the theme's colour with soft pools of light. */
 fun Modifier.lightTable(p: Palette): Modifier = drawBehind {
     drawRect(p.bg)

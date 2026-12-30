@@ -21,12 +21,15 @@ boot() {
 }
 alive() { [ "$(T=15 adb shell echo ok 2>/dev/null | tr -d '\r')" = ok ]; }
 GPU=${GPU:-swangle_indirect}; boot
-for t in $(grep -oE '@Test fun [a-zA-Z_]+' uitest/src/androidTest/java/com/omnifile/uitest/AppTest.kt | awk '{print $3}'); do
+# While working on the dev branch, "[ui name|name]" in a commit message runs only those flows. Main always runs them all.
+ONLY=.; [ "${GITHUB_REF_NAME:-}" = dev ] && ONLY=$(git log -1 --pretty=%B | sed -n 's/.*\[ui \([^]]*\)\].*/\1/p' | head -1); [ "${ONLY:-.}" = . ] && ONLY=. || say "only $ONLY"
+for t in $(grep -oE '@Test fun [a-zA-Z_]+' uitest/src/androidTest/java/com/omnifile/uitest/AppTest.kt | awk '{print $3}' | grep -E "$ONLY"); do
   for try in 1 2; do
     alive || { [ $GPU = swiftshader_indirect ] && GPU=swangle_indirect || GPU=swiftshader_indirect; boot || { say "no emulator"; tail -5 out/emulator$N.txt >> out/run.txt; ./scripts/save-results.sh ui running; continue; }; }
     say "test $t, try $try"; adb logcat -c; T=1500 adb shell am instrument -w -e class com.omnifile.uitest.AppTest#$t com.omnifile.uitest.test/androidx.test.runner.AndroidJUnitRunner > out/ui-$t.txt 2>&1
+    T=20 adb shell dumpsys gfxinfo $PKG | head -30 > out/gfx-$t.txt
     T=60 adb pull /sdcard/Download/shots out/ > /dev/null 2>&1
-    if alive; then T=30 adb logcat -d -s OmniFile:W AndroidRuntime:E TestRunner:I > out/log-$t.txt; grep -q "^OK" out/ui-$t.txt && { say "  passed$([ $try = 2 ] && echo " on the second try")"; break; } || { say "  FAILED"; cp out/ui-$t.txt out/ui-$t-try$try.txt; [ $try = 2 ] && BAD="$BAD $t"; }; else say "  emulator died"; tail -3 out/emulator$N.txt >> out/run.txt; fi
+    if alive; then T=30 adb logcat -d -s OmniFile:W Choreographer:I AndroidRuntime:E TestRunner:I > out/log-$t.txt; grep -q "^OK" out/ui-$t.txt && { say "  passed$([ $try = 2 ] && echo " on the second try")"; break; } || { say "  FAILED"; cp out/ui-$t.txt out/ui-$t-try$try.txt; [ $try = 2 ] && BAD="$BAD $t"; }; else say "  emulator died"; tail -3 out/emulator$N.txt >> out/run.txt; fi
   done
   ./scripts/save-results.sh ui running
 done

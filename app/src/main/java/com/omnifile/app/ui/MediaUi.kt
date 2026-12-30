@@ -72,7 +72,8 @@ private class PlayState(val p: ExoPlayer) { var playing by mutableStateOf(false)
 private fun clock(ms: Long) = Inspector.duration(ms / 1000.0)
 private fun clock1(s: Double) = "%d:%04.1f".format((s / 60).toInt(), s % 60)
 
-@Composable fun MediaScreen(vm: AppVm, file: File, f: Format, onBack: () -> Unit) {
+@Composable fun MediaScreen(vm: AppVm, file: File, f: Format, onBack: () -> Unit) = Darkroom(f.family == Family.VIDEO) { MediaBody(vm, file, f, onBack) }
+@Composable private fun MediaBody(vm: AppVm, file: File, f: Format, onBack: () -> Unit) {
     var src by remember { mutableStateOf<File?>(if (f.view == Support.FULL) file else null) }; val s = rememberPlayer(src); val o = omni; var info by remember { mutableStateOf<MediaInfo?>(null) }; var prep by remember { mutableStateOf<Float?>(null) }; var err by remember { mutableStateOf<String?>(null) }; var bars by remember { mutableStateOf(true) }; var menu by remember { mutableStateOf<String?>(null) }; var edit by remember { mutableStateOf(false) }; var speed by remember { mutableFloatStateOf(1f) }; val view = LocalView.current
     /** Formats the phone can't play are converted to a private copy once, with real progress. */
     suspend fun convert() { try { src = withContext(Dispatchers.IO) { val t = File(vm.files.work.apply { mkdirs() }, "play_${file.path.hashCode()}_${file.lastModified()}." + if (f.family == Family.VIDEO) "mp4" else "m4a"); if (!t.exists()) { val p = File(t.path + ".part." + t.extension); val w = Work(File(vm.files.work, "w"), { x, _ -> prep = x }); if (f.family == Family.VIDEO) Media.convertVideo(file, p, "medium", 1280, 0, 0, w) else Media.toAudio(file, p, 192, 0, 0, w); p.renameTo(t) }; t }; prep = null } catch (e: CancellationException) { throw e } catch (e: Throwable) { err = e.message ?: "This file can't be played." } }
