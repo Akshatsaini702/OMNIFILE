@@ -66,7 +66,10 @@ import javax.inject.Singleton
     val work = tasks.all.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     var picked by mutableStateOf<List<JobInput>>(emptyList())
     var toast by mutableStateOf<String?>(null)
-    var go: (String) -> Unit = {}
+    /** Opens a screen. A request made before the first screen exists waits for it, so a slow start never swallows a file opened from another app. */
+    val go: (String) -> Unit = { r -> way?.invoke(r) ?: run { early = r } }
+    private var early: String? = null; private var way: ((String) -> Unit)? = null
+    fun ready(w: ((String) -> Unit)?) { way = w; if (w != null) early?.let { early = null; w(it) } }
     var busy by mutableStateOf<String?>(null)
     init { viewModelScope.launch { prefs.state.filterNotNull().collect { haptics.prefs = it } }; viewModelScope.launch { delay(1500); tasks.recover() } }
     /** Runs something that can fail and says why in plain words when it does. */
@@ -95,10 +98,10 @@ val LocalAnim = compositionLocalOf<AnimatedVisibilityScope?> { null }
     override fun onStart() { super.onStart(); visible = true }
     override fun onStop() { visible = false; super.onStop() }
     private fun handle(i: Intent?) { val many = if (i?.action == Intent.ACTION_SEND_MULTIPLE) @Suppress("DEPRECATION") i.getParcelableArrayListExtra<Uri>(Intent.EXTRA_STREAM) else null
-        when { many != null -> vm.attempt("Opening") { vm.picked = many.map { u -> vm.files.import(u).let { JobInput(it.path, it.name) } }; delay(300); vm.go("tool/convert") }
-            i?.action == Intent.ACTION_VIEW && i.data != null -> vm.viewModelScope.launch { delay(300); vm.openUri(i.data!!) }
-            i?.action == Intent.ACTION_SEND -> @Suppress("DEPRECATION") i.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)?.let { u -> vm.viewModelScope.launch { delay(300); vm.openUri(u) } }
-            i?.getStringExtra("screen") in SCREENS -> vm.viewModelScope.launch { delay(300); vm.go(i!!.getStringExtra("screen")!!) } } }
+        when { many != null -> vm.attempt("Opening") { vm.picked = many.map { u -> vm.files.import(u).let { JobInput(it.path, it.name) } }; vm.go("tool/convert") }
+            i?.action == Intent.ACTION_VIEW && i.data != null -> vm.viewModelScope.launch { vm.openUri(i.data!!) }
+            i?.action == Intent.ACTION_SEND -> @Suppress("DEPRECATION") i.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)?.let { u -> vm.viewModelScope.launch { vm.openUri(u) } }
+            i?.getStringExtra("screen") in SCREENS -> vm.viewModelScope.launch { vm.go(i!!.getStringExtra("screen")!!) } } }
     companion object { @Volatile var visible = false }
 }
 
@@ -109,7 +112,7 @@ private val SCREENS = TABS + "settings"
     val nav = rememberNavController(); val o = omni
     val sheets = remember { SheetHost() }; val under = rememberBackdrop()
     LaunchedEffect(nav) { val trail = ArrayList<String>(); nav.currentBackStackEntryFlow.collect { e -> val i = trail.indexOf(e.id); if (i >= 0 && i < trail.lastIndex) { vm.haptics.back(); while (trail.size > i + 1) trail.removeAt(trail.lastIndex) } else if (i < 0) trail.add(e.id) } }
-    LaunchedEffect(nav) { vm.go = { r -> if (r in TABS) nav.tab(r) else nav.navigate(r) { launchSingleTop = true } } }
+    DisposableEffect(nav) { onDispose { vm.ready(null) } }; LaunchedEffect(nav) { nav.currentBackStackEntryFlow.first(); vm.ready { r -> if (r in TABS) nav.tab(r) else nav.navigate(r) { launchSingleTop = true } } }
     CompositionLocalProvider(LocalSheets provides sheets) {
     SharedTransitionLayout(Modifier.backdropSource(under) { sheets.any || vm.busy != null || vm.toast != null }.then(if (sheets.any) Modifier.clearAndSetSemantics { } else Modifier)) { CompositionLocalProvider(LocalShared provides this) {
         NavHost(nav, "home", Modifier.fillMaxSize(), enterTransition = { if (tabs(initialState.destination.route, targetState.destination.route)) fadeIn(tween(o.ms(220))) else fadeIn(tween(o.ms(260))) + slideInHorizontally(o.open()) { (it * .12f * o.motion).toInt() } + scaleIn(o.open(), 1f - .05f * o.motion) }, exitTransition = { fadeOut(tween(o.ms(160))) + scaleOut(o.open(), 1f - .03f * o.motion) }, popEnterTransition = { fadeIn(tween(o.ms(240))) + scaleIn(o.open(), 1f - .03f * o.motion) }, popExitTransition = { fadeOut(tween(o.ms(180))) + slideOutHorizontally(o.open()) { (it * .12f * o.motion).toInt() } + scaleOut(o.open(), 1f - .05f * o.motion) }) {
