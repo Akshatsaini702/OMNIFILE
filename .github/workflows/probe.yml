@@ -1,0 +1,20 @@
+name: probe
+on: { push: { branches: [ci-probe] } }
+permissions: { contents: write }
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Look up library versions
+        run: |
+          mkdir -p /tmp/out; cd /tmp/out
+          for a in com/antonkarpenko/ffmpeg-kit-full com/antonkarpenko/ffmpeg-kit-full-gpl com/antonkarpenko/ffmpeg-kit-min com/antonkarpenko/ffmpeg-kit-audio com/antonkarpenko/ffmpeg-kit-video com/antonkarpenko/ffmpeg-kit-https com/moizhassan/ffmpeg/ffmpeg-kit-16kb de/sciss/jump3r com/github/luben/zstd-jni; do
+            echo "== $a"; curl -s https://repo1.maven.org/maven2/$a/maven-metadata.xml | grep -E "<(release|version)>" | tail -6
+          done > versions.txt
+          ls -la /dev/kvm >> versions.txt; ls $ANDROID_HOME/platforms $ANDROID_HOME/build-tools >> versions.txt
+      - name: Write results to the ci-output branch
+        run: |
+          cd /tmp/out; git init -q -b ci-output; git add -A
+          git -c user.name=omnifile-ci -c user.email=ci@users.noreply.github.com commit -qm "probe ${{ github.sha }}"
+          git push -qf https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} ci-output

@@ -1,0 +1,70 @@
+[versions]
+agp = "8.7.3"
+kotlin = "2.0.21"
+ksp = "2.0.21-1.0.28"
+hilt = "2.52"
+composeBom = "2024.12.01"
+media3 = "1.5.1"
+room = "2.6.1"
+poi = "5.2.5"
+
+[libraries]
+core-ktx = { module = "androidx.core:core-ktx", version = "1.15.0" }
+activity-compose = { module = "androidx.activity:activity-compose", version = "1.9.3" }
+lifecycle-compose = { module = "androidx.lifecycle:lifecycle-runtime-compose", version = "2.8.7" }
+lifecycle-vm = { module = "androidx.lifecycle:lifecycle-viewmodel-compose", version = "2.8.7" }
+navigation = { module = "androidx.navigation:navigation-compose", version = "2.8.5" }
+compose-bom = { module = "androidx.compose:compose-bom", version.ref = "composeBom" }
+compose-ui = { module = "androidx.compose.ui:ui" }
+compose-animation = { module = "androidx.compose.animation:animation" }
+compose-foundation = { module = "androidx.compose.foundation:foundation" }
+material3 = { module = "androidx.compose.material3:material3" }
+haze = { module = "dev.chrisbanes.haze:haze", version = "1.2.2" }
+hilt = { module = "com.google.dagger:hilt-android", version.ref = "hilt" }
+hilt-compiler = { module = "com.google.dagger:hilt-android-compiler", version.ref = "hilt" }
+hilt-navigation = { module = "androidx.hilt:hilt-navigation-compose", version = "1.2.0" }
+room-runtime = { module = "androidx.room:room-runtime", version.ref = "room" }
+room-ktx = { module = "androidx.room:room-ktx", version.ref = "room" }
+room-compiler = { module = "androidx.room:room-compiler", version.ref = "room" }
+datastore = { module = "androidx.datastore:datastore-preferences", version = "1.1.1" }
+work = { module = "androidx.work:work-runtime-ktx", version = "2.10.0" }
+coil = { module = "io.coil-kt:coil-compose", version = "2.7.0" }
+coil-video = { module = "io.coil-kt:coil-video", version = "2.7.0" }
+media3-exoplayer = { module = "androidx.media3:media3-exoplayer", version.ref = "media3" }
+media3-ui = { module = "androidx.media3:media3-ui", version.ref = "media3" }
+exifinterface = { module = "androidx.exifinterface:exifinterface", version = "1.3.7" }
+serialization = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version = "1.7.3" }
+coroutines = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version = "1.9.0" }
+coroutines-play = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-play-services", version = "1.9.0" }
+pdfbox = { module = "com.tom-roussel:pdfbox-android", version = "2.0.27.0" }
+poi = { module = "org.apache.poi:poi", version.ref = "poi" }
+poi-ooxml = { module = "org.apache.poi:poi-ooxml", version.ref = "poi" }
+poi-scratchpad = { module = "org.apache.poi:poi-scratchpad", version.ref = "poi" }
+aalto = { module = "com.fasterxml:aalto-xml", version = "1.3.3" }
+stax = { module = "javax.xml.stream:stax-api", version = "1.0-2" }
+commons-compress = { module = "org.apache.commons:commons-compress", version = "1.27.1" }
+xz = { module = "org.tukaani:xz", version = "1.10" }
+zstd = { module = "com.github.luben:zstd-jni", version = "1.5.6-8" }
+zip4j = { module = "net.lingala.zip4j:zip4j", version = "2.11.5" }
+junrar = { module = "com.github.junrar:junrar", version = "7.5.5" }
+androidsvg = { module = "com.caverock:androidsvg-aar", version = "1.4" }
+snakeyaml = { module = "org.snakeyaml:snakeyaml-engine", version = "2.9" }
+zxing = { module = "com.google.zxing:core", version = "3.5.3" }
+mlkit-text = { module = "com.google.mlkit:text-recognition", version = "16.0.1" }
+mlkit-text-hi = { module = "com.google.mlkit:text-recognition-devanagari", version = "16.0.1" }
+mlkit-scanner = { module = "com.google.android.gms:play-services-mlkit-document-scanner", version = "16.0.0-beta1" }
+mlkit-subject = { module = "com.google.android.gms:play-services-mlkit-subject-segmentation", version = "16.0.0-beta1" }
+junit = { module = "junit:junit", version = "4.13.2" }
+androidx-junit = { module = "androidx.test.ext:junit", version = "1.2.1" }
+androidx-runner = { module = "androidx.test:runner", version = "1.6.2" }
+compose-test = { module = "androidx.compose.ui:ui-test-junit4" }
+compose-test-manifest = { module = "androidx.compose.ui:ui-test-manifest" }
+
+[plugins]
+android-application = { id = "com.android.application", version.ref = "agp" }
+android-library = { id = "com.android.library", version.ref = "agp" }
+kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
+kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
+kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
+ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
+hilt = { id = "com.google.dagger.hilt.android", version.ref = "hilt" }

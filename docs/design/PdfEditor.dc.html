@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PDF editor</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./themes.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wdth,wght@75..100,400..700&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div class="of" data-theme="{{theme}}" style="width: 390px; height: 844px; box-sizing: border-box; position: relative; overflow: hidden">
+<svg width="0" height="0" style="position: absolute" aria-hidden="true"><defs>
+<symbol id="search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"></circle><path d="M16 16l4.5 4.5"></path></symbol>
+<symbol id="gear" viewBox="0 0 24 24"><path d="M4 7h9M18 7h2M4 17h2M11 17h9"></path><circle cx="15.5" cy="7" r="2.5"></circle><circle cx="8.5" cy="17" r="2.5"></circle></symbol>
+<symbol id="home" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v7.5a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.500z"></path><path d="M9.500 20v-5.500h5V20"></path></symbol>
+<symbol id="folder" viewBox="0 0 24 24"><path d="M3.500 7A1.500 1.500 0 0 1 5 5.500h4.500l2 2.500H19A1.500 1.500 0 0 1 20.500 9.500V17a1.500 1.500 0 0 1-1.500 1.500H5A1.500 1.500 0 0 1 3.500 17z"></path></symbol>
+<symbol id="tools" viewBox="0 0 24 24"><rect x="4" y="4" width="6.500" height="6.500" rx="1.800"></rect><rect x="13.500" y="4" width="6.500" height="6.500" rx="3.250"></rect><rect x="4" y="13.500" width="6.500" height="6.500" rx="3.250"></rect><rect x="13.500" y="13.500" width="6.500" height="6.500" rx="1.800"></rect></symbol>
+<symbol id="pulse" viewBox="0 0 24 24"><path d="M3.500 12.500h4l2.500-6.500 4 12 2.500-5.500h4"></path></symbol>
+<symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"></path></symbol>
+<symbol id="pdf" viewBox="0 0 24 24"><path d="M6 3.500h8l4.500 4.500v11A1.500 1.500 0 0 1 17 20.500H6A1.500 1.500 0 0 1 4.500 19V5A1.500 1.500 0 0 1 6 3.500z"></path><path d="M13.500 3.500V8.500H18.500M8 13h7M8 16.500h4.500"></path></symbol>
+<symbol id="image" viewBox="0 0 24 24"><rect x="3.500" y="4.500" width="17" height="15" rx="2.500"></rect><circle cx="8.750" cy="9.500" r="1.600"></circle><path d="M4 17l4.750-4.500 3.500 3.250L16 11.500l4.500 4.500"></path></symbol>
+<symbol id="film" viewBox="0 0 24 24"><rect x="3.500" y="5" width="17" height="14" rx="2.500"></rect><path d="M10.250 9.250v5.500L15 12z"></path></symbol>
+<symbol id="wave" viewBox="0 0 24 24"><path d="M4 10.500v3M8 7.500v9M12 4.500v15M16 8.500v7M20 10.500v3"></path></symbol>
+<symbol id="doc" viewBox="0 0 24 24"><path d="M5 19.500l1-4L16.500 5a1.800 1.800 0 0 1 2.500 2.500L8.500 18zM14.500 7l2.500 2.500M12.500 19.500H19"></path></symbol>
+<symbol id="swap" viewBox="0 0 24 24"><path d="M5 9.500A7.500 7.500 0 0 1 18.500 8M19 4.500V8.500H15M19 14.500A7.500 7.500 0 0 1 5.500 16M5 19.500V15.500H9"></path></symbol>
+<symbol id="compress" viewBox="0 0 24 24"><path d="M12 3.500v6M9.500 7L12 9.500 14.500 7M12 20.500v-6M9.500 17l2.500-2.500 2.500 2.500M4.500 12h15"></path></symbol>
+<symbol id="scan" viewBox="0 0 24 24"><path d="M4 8.500V6A2 2 0 0 1 6 4h2.500M15.500 4H18a2 2 0 0 1 2 2v2.500M20 15.500V18a2 2 0 0 1-2 2h-2.500M8.500 20H6a2 2 0 0 1-2-2v-2.500M4 12h16"></path></symbol>
+<symbol id="zip" viewBox="0 0 24 24"><rect x="3.500" y="4.500" width="17" height="5" rx="1.500"></rect><path d="M5 9.500V18a1.500 1.500 0 0 0 1.500 1.500h11A1.500 1.500 0 0 0 19 18V9.500M10 13.500h4"></path></symbol>
+<symbol id="code" viewBox="0 0 24 24"><path d="M8 7.500L3.500 12 8 16.500M16 7.500l4.500 4.500-4.500 4.500M13.500 5l-3 14"></path></symbol>
+<symbol id="star" viewBox="0 0 24 24"><path d="M12 4l2.400 5 5.500.700-4 3.800 1 5.500-4.900-2.700L7.100 19l1-5.500-4-3.800 5.500-.700z"></path></symbol>
+
+<symbol id="back" viewBox="0 0 24 24"><path d="M14.500 5.500L8 12l6.500 6.500"></path></symbol>
+<symbol id="undo" viewBox="0 0 24 24"><path d="M8.500 5L4.500 9l4 4M5 9h9a5 5 0 0 1 0 10h-3"></path></symbol>
+<symbol id="redo" viewBox="0 0 24 24"><path d="M15.500 5l4 4-4 4M19 9h-9a5 5 0 0 0 0 10h3"></path></symbol>
+<symbol id="share" viewBox="0 0 24 24"><path d="M12 14.500V4M8.500 7L12 3.500 15.500 7M6.500 11H6a1.500 1.500 0 0 0-1.500 1.500v6A1.500 1.500 0 0 0 6 20h12a1.500 1.500 0 0 0 1.500-1.500v-6A1.500 1.500 0 0 0 18 11h-.500"></path></symbol>
+<symbol id="cursor" viewBox="0 0 24 24"><path d="M6 4l12.500 7-5.500 1.800L10 18.500z"></path></symbol>
+<symbol id="type" viewBox="0 0 24 24"><path d="M5 7.500V5h14v2.500M12 5v14M9 19h6"></path></symbol>
+<symbol id="marker" viewBox="0 0 24 24"><path d="M9 13.500L16.500 4.500l3.500 3-7.500 9zM9 13.500l-1.500 4 1 .700 4-1.700M4 20.500h9"></path></symbol>
+<symbol id="pen" viewBox="0 0 24 24"><path d="M4 17c3-8 5-11 6.500-10S8 16 9.500 16.500 13 11 14.500 11.500s-.500 4 1 4.500 3-1 4.500-2.500"></path></symbol>
+<symbol id="sign" viewBox="0 0 24 24"><path d="M5 15c4-1 8-7.500 7-10s-4 3-3 7 3 4 4.500 2 1.500-2 2 0 2 1.500 4 0M4 19.500h16"></path></symbol>
+<symbol id="redact" viewBox="0 0 24 24"><rect x="3.500" y="9" width="17" height="6" rx="1.500" fill="currentColor"></rect><path d="M5 5h14M5 19h9"></path></symbol>
+<symbol id="pages" viewBox="0 0 24 24"><rect x="3.500" y="4" width="7" height="9" rx="1.500"></rect><rect x="13.500" y="4" width="7" height="9" rx="1.500"></rect><path d="M3.500 17h17M3.500 20h10"></path></symbol>
+<symbol id="shape" viewBox="0 0 24 24"><rect x="3.500" y="10" width="10" height="10" rx="2"></rect><circle cx="15" cy="9" r="5.500"></circle></symbol>
+<symbol id="crop" viewBox="0 0 24 24"><path d="M7 3v14h14M3 7h14v14"></path></symbol>
+<symbol id="layers" viewBox="0 0 24 24"><path d="M12 4l8.500 4.500L12 13 3.500 8.500zM4 12.500l8 4.300 8-4.300M4 16.300l8 4.200 8-4.200"></path></symbol>
+<symbol id="brush" viewBox="0 0 24 24"><path d="M19.500 4.500C15 6 11 10 9.500 13l1.800 1.800C14.500 13 18.500 9 19.500 4.500zM9 13.500c-3 0-3 3-5 5 3 1.500 7 .500 7-3"></path></symbol>
+<symbol id="wand" viewBox="0 0 24 24"><path d="M4.500 19.500L14 10M16.500 4v4M14.500 6h4M19 11v3M17.500 12.500h3M9 4.500v2.500M7.750 5.750h2.500"></path></symbol>
+<symbol id="check" viewBox="0 0 24 24"><path d="M5.500 12.500l4.500 4.500 9-10"></path></symbol>
+<symbol id="list" viewBox="0 0 24 24"><path d="M9 6.500h11M9 12h11M9 17.500h11M4.500 6.500h.01M4.500 12h.01M4.500 17.500h.01" stroke-width="2"></path></symbol>
+<symbol id="more" viewBox="0 0 24 24"><path d="M12 6h.01M12 12h.01M12 18h.01" stroke-width="2.800"></path></symbol>
+<symbol id="move" viewBox="0 0 24 24"><path d="M4 12h14M13 6.500l5.500 5.500-5.500 5.500"></path></symbol>
+<symbol id="trash" viewBox="0 0 24 24"><path d="M4.500 7h15M9.500 7V4.500h5V7M6.500 7l.800 12.500h9.400L17.500 7M10.500 11v5M13.500 11v5"></path></symbol>
+<symbol id="eye" viewBox="0 0 24 24"><path d="M3 12s3.500-6 9-6 9 6 9 6-3.500 6-9 6-9-6-9-6z"></path><circle cx="12" cy="12" r="2.500"></circle></symbol>
+</defs></svg>
+
+<div style="position: absolute; left: 18px; right: 18px; top: 96px; height: 500px; background: #fdfdfb; border-radius: 6px; box-shadow: 0 18px 44px var(--shadow); box-sizing: border-box; padding: 34px 32px; color: #16181c; display: flex; flex-direction: column; gap: 12px">
+<h2 style="margin: 0; font-size: 17px; letter-spacing: -.01em">Residential lease agreement</h2>
+<p style="font-size: 9.500px; line-height: 1.55; color: #2a2e34; margin: 0">This agreement is made on 1 January 2027 between the owner and the tenant named below, for the flat described in Schedule A.</p>
+<p style="font-size: 9.500px; line-height: 1.55; color: #2a2e34; margin: 0"><strong>4. Rent.</strong> <span style="background: {{hl}}">The monthly rent is payable in advance on or before the fifth day of each month</span>, by bank transfer to the account given to the tenant in writing.</p>
+<p style="font-size: 9.500px; line-height: 1.55; color: #2a2e34; margin: 0"><strong>5. Deposit.</strong> A refundable deposit equal to two months of rent is held by the owner. Account number <span style="background: #111; color: #111; border-radius: 1px">0000 0000 0000</span> is used for its return.</p>
+<p style="font-size: 9.500px; line-height: 1.55; color: #2a2e34; margin: 0"><strong>6. Repairs.</strong> The owner keeps the structure, wiring and plumbing in working order. The tenant reports any fault within seven days of noticing it.</p>
+<p style="font-size: 9.500px; line-height: 1.55; color: #2a2e34; margin: 0"><strong>7. Notice.</strong> Either party may end this agreement with sixty days of written notice.</p>
+<div style="margin-top: auto; display: flex; justify-content: space-between; align-items: flex-end">
+<div style="position: relative; border: 1.500px solid #1f62d6; padding: 2px 8px; margin: 0 0 -4px -8px"><svg width="118" height="44" viewBox="0 0 118 44" role="img" aria-label="Signature"><path d="M6 32C20 26 34 4 28 3S15 26 22 33s15-9 19-13-3 12 3 11 9-13 12-11-3 10 3 9 10-9 14-9 0 8 5 8 14-10 34-14" fill="none" stroke="#1b2c66" stroke-width="2.200" stroke-linecap="round"></path></svg><span style="position: absolute; width: 9px; height: 9px; border-radius: 5px; background: #fff; border: 2px solid #1f62d6; right: -7px; bottom: -7px"></span><span style="position: absolute; width: 9px; height: 9px; border-radius: 5px; background: #fff; border: 2px solid #1f62d6; left: -7px; top: -7px"></span></div>
+<div class="num" style="font-size: 9px; color: #5b626b">4</div>
+</div>
+</div>
+<div style="position: absolute; left: 14px; right: 14px; top: 18px; display: flex; gap: 8px; align-items: center">
+<a href="Main.dc.html" class="float" aria-label="Back" style="width: 44px; height: 44px; border-radius: 22px; display: grid; place-items: center; width: 50px; height: 50px; border-radius: 25px"><svg class="i" style="width: 22px; height: 22px" aria-hidden="true"><use href="#back"></use></svg></a>
+<div class="float" style="flex: 1; min-width: 0; height: 50px; border-radius: 25px; padding: 0 14px; display: flex; flex-direction: column; justify-content: center"><div style="font-size: 14px; font-weight: 580; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Lease agreement</div><div class="num" style="font-size: 12px; color: var(--ink2)">Page 4 of 12</div></div>
+<div class="float" style="height: 50px; border-radius: 25px; display: flex; padding: 0 4px; align-items: center"><button aria-label="Undo" style="width: 44px; height: 44px; border-radius: 22px; display: grid; place-items: center; width: 36px"><svg class="i" style="width: 22px; height: 22px" aria-hidden="true"><use href="#undo"></use></svg></button><button aria-label="Redo" style="width: 44px; height: 44px; border-radius: 22px; display: grid; place-items: center; width: 36px; opacity: .45"><svg class="i" style="width: 22px; height: 22px" aria-hidden="true"><use href="#redo"></use></svg></button></div>
+<button style="height: 50px; padding: 0 15px; border-radius: 25px; background: var(--accent); color: var(--on); font-size: 15px; font-weight: 600">Save</button>
+</div>
+<div class="float" style="position: absolute; left: 14px; right: 14px; bottom: 18px; border-radius: 30px; padding: 12px 8px 8px; display: flex; flex-direction: column; gap: 8px">
+<sc-if value="{{isColor}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; align-items: center; gap: 4px; padding: 0 8px; height: 48px">
+<sc-for list="{{inks}}" as="k" hint-placeholder-count="5"><button onClick="{{k.pick}}" aria-label="{{k.name}}" style="width: 44px; height: 44px; display: grid; place-items: center"><span style="width: 28px; height: 28px; border-radius: 14px; background: {{k.c}}; box-shadow: 0 0 0 {{k.ring}} var(--ink)"></span></button></sc-for>
+<div style="flex: 1; margin-left: 12px; height: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--ink) 58%, var(--edge) 58%); position: relative"><span style="position: absolute; left: calc(58% - 13px); top: -11px; width: 26px; height: 26px; border-radius: 13px; background: #fff; box-shadow: 0 3px 10px var(--shadow)"></span></div>
+</div>
+</sc-if>
+<sc-if value="{{isPages}}" hint-placeholder-val="{{ false }}">
+<div class="scroll" style="display: flex; gap: 10px; padding: 4px 8px"><sc-for list="{{pages}}" as="p" hint-placeholder-count="7"><div style="display: flex; flex-direction: column; align-items: center; gap: 5px; flex: none"><div style="width: 54px; height: 72px; border-radius: 5px; background: #fdfdfb; padding: 8px 7px; box-sizing: border-box; box-shadow: 0 0 0 {{p.ring}} var(--accent)"><div style="height: 26px; background: repeating-linear-gradient(#b9bec5 0 2px, transparent 2px 6px)"></div></div><span class="num" style="font-size: 12px">{{p.n}}</span></div></sc-for></div>
+</sc-if>
+<sc-if value="{{isRedact}}" hint-placeholder-val="{{ false }}">
+<div style="padding: 4px 12px; font-size: 14px; line-height: 1.4; min-height: 40px">Drag over text to cover it. Saving removes the words from the file, so they can’t be recovered.</div>
+</sc-if>
+<div class="scroll" style="display: flex; gap: 2px">
+<sc-for list="{{tools}}" as="t" hint-placeholder-count="8"><button onClick="{{t.pick}}" aria-pressed="{{t.on}}" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; width: 62px; height: 58px; border-radius: 22px; flex: none; font-size: 12px; font-weight: 550; color: {{t.fg}}; background: {{t.bg}}"><svg class="i"><use href="{{t.icon}}"></use></svg>{{t.name}}</button></sc-for>
+</div>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme": {"editor": "enum", "options": ["obsidian", "midnight", "arctic", "aurora", "emerald", "rose", "cyber", "white", "amoled", "sunset"], "default": "obsidian"}, "$preview": {"width": 390, "height": 844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { tool: 'Highlight', ink: 0 }; }
+  renderVals() {
+    const T = [['Select','cursor'],['Highlight','marker'],['Text','type'],['Draw','pen'],['Sign','sign'],['Shapes','shape'],['Redact','redact'],['Pages','pages']];
+    const K = [['Yellow','#ffe14d'],['Green','#8be08f'],['Blue','#8cc4ff'],['Pink','#ff9dc4'],['Orange','#ffb866']];
+    const s = this.state;
+    return {
+      theme: this.props.theme ?? 'obsidian', hl: K[s.ink][1], isPages: s.tool === 'Pages', isRedact: s.tool === 'Redact', isColor: !['Pages','Redact','Select'].includes(s.tool),
+      inks: K.map(([name, c], i) => ({ name, c, ring: i === s.ink ? '2.500px' : '0px', pick: () => this.setState({ ink: i }) })),
+      pages: [1,2,3,4,5,6,7].map((n) => ({ n, ring: n === 4 ? '2.500px' : '0px' })),
+      tools: T.map(([name, i]) => { const on = s.tool === name; return { name, on, icon: '#' + i, pick: () => this.setState({ tool: name }), fg: on ? 'var(--on)' : 'var(--ink)', bg: on ? 'var(--accent)' : 'transparent' }; })
+    };
+  }
+}
+</script>
+</body>
+</html>
