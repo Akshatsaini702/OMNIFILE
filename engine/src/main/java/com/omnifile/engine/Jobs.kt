@@ -36,7 +36,10 @@ object Jobs {
     }
 
     private fun op(s: JobSpec, dir: File, work: Work, failed: MutableList<String>): Result {
-        val p = s.params; fun str(k: String, d: String = "") = p[k] ?: d; fun int(k: String, d: Int) = p[k]?.toIntOrNull() ?: d; fun flag(k: String) = p[k] == "true"; fun num(k: String, d: Double) = p[k]?.toDoubleOrNull() ?: d
+        val p = s.params; fun str(k: String, d: String = "") = p[k] ?: d
+fun int(k: String, d: Int) = p[k]?.toIntOrNull() ?: d
+fun flag(k: String) = p[k] == "true"
+fun num(k: String, d: Double) = p[k]?.toDoubleOrNull() ?: d
         val f0 = File(s.inputs[0].path); val n0 = Names.base(s.inputs[0].name); fun fmt(f: File, n: String) = Detector.detect(f, n).format.id
         fun one(suffix: String, ext: String = "pdf", b: (File) -> String): Result { val o = Names.free(dir, s.outName.ifBlank { "$n0$suffix" }, ext); val note = b(o); return Result(listOf(o), note) }
         fun pdfEach(suffix: String, b: (File, File, Work) -> Unit) = each(s, work, failed) { f, i, w -> val o = Names.free(dir, Names.base(i.name) + suffix, "pdf"); b(f, o, w); Result(listOf(o)) }

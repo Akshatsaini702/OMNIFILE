@@ -62,7 +62,8 @@ object Archives {
         }
         when (format) {
             "zip", "jar", "apk", "epub" -> wrap { val z = ZipFile(f, password?.toCharArray()); if (z.isEncrypted && password == null) throw NeedsPassword(); val hs = z.fileHeaders.filter { !it.isDirectory && want(it.fileName) }; hs.forEachIndexed { i, h -> work.progress(i / hs.size.toFloat(), h.fileName.substringAfterLast('/')); z.getInputStream(h).use { put(h.fileName, it) } } }
-            "7z" -> seven(f, password) { z -> val all = z.entries.toList(); var i = 0; while (true) { val e = z.nextEntry ?: break; work.progress(i++ / all.size.toFloat(), e.name ?: ""); if (!e.isDirectory && want(e.name)) put(e.name, object : InputStream() { override fun read() = z.read(); override fun read(b: ByteArray, o: Int, l: Int) = z.read(b, o, l) }) } }
+            "7z" -> seven(f, password) { z -> val all = z.entries.toList(); var i = 0; while (true) { val e = z.nextEntry ?: break; work.progress(i++ / all.size.toFloat(), e.name ?: ""); if (!e.isDirectory && want(e.name)) put(e.name, object : InputStream() { override fun read() = z.read()
+override fun read(b: ByteArray, o: Int, l: Int) = z.read(b, o, l) }) } }
             "rar" -> rar(f, password) { a -> val hs = a.fileHeaders; hs.forEachIndexed { i, h -> val p = h.fileName.replace('\\', '/'); work.progress(i / hs.size.toFloat(), p.substringAfterLast('/')); if (!h.isDirectory && want(p)) a.getInputStream(h).use { put(p, it) } } }
             "tar", "tgz" -> tar(f) { t -> while (true) { val e = t.nextEntry ?: break; work.progress(null, e.name.substringAfterLast('/')); if (e.isFile && want(e.name)) put(e.name, t) } }
             "gz", "bz2", "xz", "zst" -> open(f).use { work.progress(null, f.name); put(list(f, format).first().path, it) }
@@ -73,7 +74,7 @@ object Archives {
         return made
     }
 
-    private inline fun seven(f: File, pw: String?, b: (SevenZFile) -> Unit) = try { SevenZFile.builder().setFile(f).setPassword(pw?.toCharArray()).setMaxMemoryLimitKiB(700_000).get().use(b) }
+    private inline fun seven(f: File, pw: String?, b: (SevenZFile) -> Unit) = try { SevenZFile.builder().setFile(f).setPassword(pw?.toCharArray()).setMaxMemoryLimitKb(700_000).get().use(b) }
         catch (e: org.apache.commons.compress.PasswordRequiredException) { throw NeedsPassword() } catch (e: java.io.IOException) { if (pw != null) throw NeedsPassword("That password doesn't open this archive.") else fail("This 7Z archive is damaged or uses a method OmniFile doesn't have.", e) }
     private inline fun rar(f: File, pw: String?, b: (Archive) -> Unit) = try { Archive(f, pw).use { a -> if (a.isEncrypted && pw == null) throw NeedsPassword(); b(a) } }
         catch (e: com.github.junrar.exception.UnsupportedRarV5Exception) { fail("This is a RAR5 archive. OmniFile opens RAR4 and older.") } catch (e: com.github.junrar.exception.RarException) { fail("This RAR archive is damaged or the password is wrong.", e) }

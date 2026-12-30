@@ -125,7 +125,8 @@ object Pdf {
     fun watermark(f: File, text: String, opacity: Int, angle: Float, size: Float, color: Int, out: File, work: Work) = use(f) { d -> d.pages.forEachIndexed { i, p -> work.progress(i / d.numberOfPages.toFloat(), "Page ${i + 1}"); d.stamp(p) { c, w, h -> val t = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color; alpha = opacity * 255 / 100; textSize = size; typeface = Typeface.DEFAULT_BOLD; textAlign = Paint.Align.CENTER }; while (t.measureText(text) > Math.hypot(w.toDouble(), h.toDouble()) * .8 && t.textSize > 8) t.textSize -= 2; c.rotate(angle, w / 2, h / 2); c.drawText(text, w / 2, h / 2 + t.textSize / 3, t) } }; save(d, out) }
     /** Header, footer and page numbers. {n} is the page and {total} the count. */
     fun headerFooter(f: File, header: String, footer: String, skipFirst: Boolean, out: File, work: Work) = use(f) { d -> val n = d.numberOfPages; d.pages.forEachIndexed { i, p -> if (skipFirst && i == 0) return@forEachIndexed; work.progress(i / n.toFloat(), "Page ${i + 1}")
-        d.stamp(p) { c, w, h -> val t = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF444A52.toInt(); textSize = 10f; textAlign = Paint.Align.CENTER }; fun s(x: String) = x.replace("{n}", "${i + 1}").replace("{total}", "$n"); if (header.isNotBlank()) c.drawText(s(header), w / 2, 28f, t); if (footer.isNotBlank()) c.drawText(s(footer), w / 2, h - 22f, t) } }; save(d, out) }
+        d.stamp(p) { c, w, h -> val t = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF444A52.toInt(); textSize = 10f; textAlign = Paint.Align.CENTER }; fun s(x: String) = x.replace("{n}", "${i + 1}").replace("{total}", "$n")
+if (header.isNotBlank()) c.drawText(s(header), w / 2, 28f, t); if (footer.isNotBlank()) c.drawText(s(footer), w / 2, h - 22f, t) } }; save(d, out) }
     fun crop(f: File, l: Float, t: Float, r: Float, b: Float, pages: List<Int>, out: File) = use(f) { d -> pages.ifEmpty { (0 until d.numberOfPages).toList() }.forEach { i -> val p = d.getPage(i); val g = Geo(p); p.cropBox = g.rect(l * g.w, t * g.h, (1 - l - r) * g.w, (1 - t - b) * g.h) }; save(d, out) }
 
     // ----- marks
@@ -195,15 +196,16 @@ object Pdf {
 
     /** Takes glyphs inside a box out of the page's drawing instructions, keeping everything else where it was. */
     private class Eraser(val box: PDRectangle) : PDFTextStripper() {
-        val out = ByteArrayOutputStream(); private val w = ContentStreamWriter(out); private var nested = 0; private val hits = ArrayList<Boolean>(); var removed = 0
+        val out = ByteArrayOutputStream(); private val w = ContentStreamWriter(out); private var busy = false; private var rec = false; private val hits = ArrayList<Boolean>(); var removed = 0
         override fun processOperator(op: Operator, operands: MutableList<COSBase>) {
-            if (nested > 0) { super.processOperator(op, operands); return }
+            // Some operators run others inside themselves; only the outermost one is copied out.
+            if (busy) { super.processOperator(op, operands); return }
             when (op.name) {
                 "Tj", "TJ", "'", "\"" -> {
                     if (op.name == "\"") { write("Tw", operands[0]); write("Tc", operands[1]) }
                     if (op.name == "'" || op.name == "\"") write("T*")
                     val gs = graphicsState.textState; val font = gs.font; val fs = gs.fontSize; hits.clear(); val arg = operands.last()
-                    super.processOperator(op, operands)
+                    rec = true; try { inner(op, operands) } finally { rec = false }
                     if (hits.none { it } || font == null) { write(if (arg is COSArray) "TJ" else "Tj", arg); return }
                     val res = COSArray(); var g = 0
                     for (x in if (arg is COSArray) arg.toList() else listOf(arg)) { if (x !is COSString) { res.add(x); continue }
@@ -213,13 +215,13 @@ object Pdf {
                         if (seg.size() > 0) res.add(COSString(seg.toByteArray())) }
                     write("TJ", res)
                 }
-                "Do" -> { operands.forEach { w.writeToken(it) }; w.writeToken(op); nested++; try { super.processOperator(op, operands) } finally { nested-- } }
-                else -> { operands.forEach { w.writeToken(it) }; w.writeToken(op); super.processOperator(op, operands) }
+                else -> { operands.forEach { w.writeToken(it) }; w.writeToken(op); inner(op, operands) }
             }
         }
+        private fun inner(op: Operator, operands: MutableList<COSBase>) { busy = true; try { super.processOperator(op, operands) } finally { busy = false } }
         private fun write(name: String, vararg a: COSBase) { a.forEach { w.writeToken(it) }; w.writeToken(Operator.getOperator(name)) }
         override fun showGlyph(m: PMatrix, font: PDFont, code: Int, unicode: String?, d: Vector) {
-            if (nested == 0) { val x = m.translateX + d.x * m.scalingFactorX / 2; val y = m.translateY + m.scalingFactorY * .25f; hits.add(x > box.lowerLeftX && x < box.upperRightX && y > box.lowerLeftY && y < box.upperRightY) }
+            if (rec) { val x = m.translateX + d.x * m.scalingFactorX / 2; val y = m.translateY + m.scalingFactorY * .25f; hits.add(x > box.lowerLeftX && x < box.upperRightX && y > box.lowerLeftY && y < box.upperRightY) }
             super.showGlyph(m, font, code, unicode, d)
         }
     }
