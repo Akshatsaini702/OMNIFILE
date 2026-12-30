@@ -43,6 +43,7 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 55
+    env: { TOKEN: "${{ github.token }}" }
     strategy: { fail-fast: false, matrix: { part: [engine, ui] } }
     steps:
       - uses: actions/checkout@v4
@@ -74,10 +75,4 @@ jobs:
           script: ./scripts/device-tests.sh ${{ matrix.part }}
       - name: Write results to the ci-output branch
         if: always()
-        run: |
-          mkdir -p out
-          for i in 1 2 3 4 5; do
-            git fetch -q origin ci-output; rm -rf /tmp/ci; git worktree prune; git worktree add -q -f /tmp/ci origin/ci-output
-            mkdir -p /tmp/ci/${{ matrix.part }}; cp -r out/. /tmp/ci/${{ matrix.part }}/; echo "${{ github.sha }} ${{ job.status }}" > /tmp/ci/${{ matrix.part }}-status.txt
-            (cd /tmp/ci; git add -A; git -c user.name=omnifile-ci -c user.email=ci@users.noreply.github.com commit -qm "${{ matrix.part }} results ${{ github.sha }}"; git push -q https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} HEAD:ci-output) && break; sleep 5
-          done
+        run: ./scripts/save-results.sh ${{ matrix.part }} ${{ job.status }}
