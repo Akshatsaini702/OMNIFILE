@@ -20,14 +20,16 @@ class AppTest {
     /** UiAutomation's own screenshots hang on a software GPU, so the shell takes them. */
     private fun shot(n: String) { sh("screencap -p $shots/${n.replace(' ', '_')}.png") }
     private fun note(n: String, t: String) { File(inst.targetContext.getExternalFilesDir(null), n).writeText(t); android.util.Log.i("TestRunner", "$n: " + t.replace('\n', ' ')) }
+    /** Android keeps a copy of the screen's text for tests, and that copy can go stale. This asks the app again and logs when the copy was wrong. */
+    private fun find(t: String): UiObject2? { fun look() = runCatching { d.findObject(By.text(t)) ?: d.findObject(By.desc(t)) }.getOrNull(); return look() ?: run { if (android.os.Build.VERSION.SDK_INT >= 34) inst.uiAutomation.clearCache(); look()?.also { android.util.Log.i("TestRunner", "stale copy: $t was there after asking the app again") } } }
     private fun nap(ms: Long) = Thread.sleep(ms)
     private fun alive(what: String) { val c = sh("logcat -b crash -d"); assertFalse("$what crashed:\n" + c.take(3500), pkg in c); if (d.hasObject(By.textContains("isn't responding"))) { shot("anr_${what.take(20)}"); d.findObject(By.text("Wait"))?.click() } }
     private fun seen() = runCatching { d.findObjects(By.pkg(pkg)).mapNotNull { o -> runCatching { (o.text ?: o.contentDescription)?.let { "$it ${o.visibleBounds.toShortString()}" } }.getOrNull() }.joinToString("; ").take(3000) }.getOrDefault("?")
     private fun by(t: String): BySelector = By.text(t)
     private fun has(t: String, ms: Long = 6000) = d.wait(Until.hasObject(By.text(t)), ms) == true || d.hasObject(By.desc(t))
-    private fun tap(t: String, ms: Long = 8000) { val end = System.currentTimeMillis() + ms; while (System.currentTimeMillis() < end) { val o = runCatching { d.findObject(By.text(t)) ?: d.findObject(By.desc(t)) }.getOrNull(); if (o != null && runCatching { o.click() }.isSuccess) { nap(450); return }; nap(150) }; shot("missing_" + t.filter { it.isLetterOrDigit() }); alive(t); fail("\"$t\" was not on the screen. " + seen()) }
+    private fun tap(t: String, ms: Long = 8000) { val end = System.currentTimeMillis() + ms; while (System.currentTimeMillis() < end) { val o = find(t); if (o != null && runCatching { o.click() }.isSuccess) { nap(450); return }; nap(150) }; shot("missing_" + t.filter { it.isLetterOrDigit() }); alive(t); fail("\"$t\" was not on the screen. " + seen()) }
     /** Taps something in a row that scrolls sideways, at height [y]. */
-    private fun shown(t: String) = (d.findObject(By.text(t)) ?: d.findObject(By.desc(t)))?.let { runCatching { it.visibleBounds.let { b -> b.width() > 20 && b.left >= 0 && b.right <= d.displayWidth } }.getOrDefault(false) } == true
+    private fun shown(t: String) = find(t)?.let { runCatching { it.visibleBounds.let { b -> b.width() > 20 && b.left >= 0 && b.right <= d.displayWidth } }.getOrDefault(false) } == true
     private fun slide(t: String, y: Float = .93f) { repeat(14) { i -> if (shown(t)) { tap(t); nap(900); return }; if (i < 6) drag(.8f, y, .4f, y, 60) else drag(.3f, y, .8f, y, 60) }; shot("missing_" + t.filter { it.isLetterOrDigit() }); alive(t); fail("\"$t\" was not in the row. " + seen()) }
     private fun ready() { nap(500); d.wait(Until.gone(By.text("Opening")), 15000); nap(1200) }
     private fun wait(t: Pattern, ms: Long): UiObject2 = d.wait(Until.findObject(By.text(t)), ms) ?: run { shot("timeout"); alive("$t"); throw AssertionError("$t did not appear. " + seen()) }
@@ -73,7 +75,7 @@ class AppTest {
     @Test fun m_largeText() { sh("settings put system font_scale 1.3"); screen("home"); nap(1500); shot("C0_large_home"); screen("tools"); nap(900); shot("C0_large_tools"); open("River evening.jpg"); shot("C0_large_image") }
     @Test fun n_landscape() { sh("settings put system accelerometer_rotation 0"); sh("settings put system user_rotation 1"); nap(2500); screen("home"); nap(1500); shot("C1_land_home"); open("Research paper.pdf"); nap(1500); shot("C1_land_pdf"); sh("settings put system user_rotation 0"); nap(1500) }
     private fun settings() { screen("settings"); if (!d.wait(Until.hasObject(By.text("Liquid glass")), 15000)) throw AssertionError("Settings did not open. " + seen()); nap(400) }
-    @Test fun o_themes() { settings(); shot("D0_theme_top"); fun pick(t: String, left: Boolean) { var o = d.findObject(By.text(t)); for (i in 0 until 22) { if (o != null) break; if (left) pull(.85f, .3f, .3f, .3f) else pull(.3f, .3f, .85f, .3f); o = d.findObject(By.text(t)) }; (o ?: throw AssertionError("Theme $t was not found. " + seen())).click(); nap(1500) }
+    @Test fun o_themes() { settings(); shot("D0_theme_top"); fun pick(t: String, left: Boolean) { var o = find(t); for (i in 0 until 22) { if (o != null) break; if (left) pull(.85f, .3f, .3f, .3f) else pull(.3f, .3f, .85f, .3f); o = find(t) }; (o ?: throw AssertionError("Theme $t was not found. " + seen())).click(); nap(1500) }
         // In the order they stand in the row, so the flow only has to move one way.
         listOf("Obsidian Black", "Aurora", "Rose Quartz", "Cyberpunk", "Sunset", "Monsoon", "Saffron Dusk", "Nebula", "Lavender Haze", "Mint Frost").forEachIndexed { i, t -> pick(t, i > 0); screen("home"); nap(1500); shot("D1_theme_$t"); settings() }; fun glassOn() = d.findObjects(By.checked(true)).any { b -> d.findObject(By.text("Liquid glass"))?.let { t -> Math.abs(b.visibleBounds.centerY() - t.visibleBounds.centerY()) < 60 } == true }
         assertTrue("Glass should start switched on. " + seen(), glassOn())
