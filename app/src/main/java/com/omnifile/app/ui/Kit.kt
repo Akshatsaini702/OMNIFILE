@@ -82,7 +82,7 @@ fun Modifier.press(enabled: Boolean = true, role: Role? = Role.Button, label: St
     val bg by animateColorAsState(if (on) p.accent else p.panel, omni.glide(), label = "chip"); val fg by animateColorAsState(if (on) p.onAccent else p.ink, omni.glide(), label = "chip")
     Row(modifier.height(42.dp).semantics { selected = on }.press(role = Role.Tab) { h.tick(); onClick() }.background(bg, RoundedCornerShape(50)).padding(horizontal = 15.dp), Arrangement.spacedBy(7.dp), Alignment.CenterVertically) { icon?.let { Glyph(it, size = 18.dp, tint = fg) }; Text(text, color = fg, style = Type.name.copy(fontSize = 14.sp), maxLines = 1) } }
 @Composable fun <T> Chips(options: List<Pair<T, String>>, value: T, modifier: Modifier = Modifier, pad: Dp = 0.dp, onPick: (T) -> Unit) = ScrollRow(options, 8.dp, modifier, pad) { (v, l) -> Chip(l, v == value) { onPick(v) } }
-/** A short row that scrolls sideways. Unlike a lazy row it never recycles its items: recycled ones went missing from what TalkBack can reach. */
+/** A short row that scrolls sideways. For a handful of items this is simpler and steadier than a lazy row. */
 @Composable fun <T> ScrollRow(list: List<T>, gap: Dp, modifier: Modifier = Modifier, pad: Dp = 0.dp, state: ScrollState = rememberScrollState(), item: @Composable (T) -> Unit) = Row(modifier.horizontalScroll(state).padding(horizontal = pad), Arrangement.spacedBy(gap)) { list.forEach { t -> key(t) { item(t) } } }
 
 /** The same choices on as many lines as they need, so none hides past the edge. */

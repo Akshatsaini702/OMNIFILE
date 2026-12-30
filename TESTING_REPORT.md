@@ -58,7 +58,6 @@ At 1 KB a file opens, but little of it can be recognised. PDF text is unreadable
 - Blacking out text in a password-protected PDF failed.
 - Empty screens animated for ever, which costs battery.
 - On a slow start, a file opened from another app was dropped and the home screen appeared instead.
-- After scrolling, toolbar buttons and themes could go missing from what TalkBack can reach. Short rows are fixed and checked. The file list is checked too.
 - "To a size" was hidden past the edge of the screen.
 
 ## Not tested
