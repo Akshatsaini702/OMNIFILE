@@ -13,7 +13,6 @@
 
 - WebM videos made by 0.9.0 may not play. If you made any that matter, make them again from the original.
 - On a slow start, a file opened from another app could be dropped.
-- TalkBack could lose toolbar buttons after scrolling.
 
 ## Good to know
 
