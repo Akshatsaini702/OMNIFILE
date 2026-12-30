@@ -175,7 +175,7 @@ if (header.isNotBlank()) c.drawText(s(header), w / 2, 28f, t); if (footer.isNotB
                     else -> {}
                 } }
             }
-            if (redacted.isNotEmpty()) { val t = work.temp("pdf"); if (d.isEncrypted) allow(d, false); d.isAllSecurityToBeRemoved = true; try { d.save(t); d.isAllSecurityToBeRemoved = false; burn(d, t, redacted, marks) } finally { t.delete() } }
+            if (redacted.isNotEmpty()) { val t = work.temp("pdf"); if (d.isEncrypted) allow(d, false); val lock = d.document.trailer?.getItem(COSName.ENCRYPT); d.isAllSecurityToBeRemoved = true; try { d.save(t); d.isAllSecurityToBeRemoved = false; if (lock != null) d.document.trailer.setItem(COSName.ENCRYPT, lock); burn(d, t, redacted, marks) } finally { t.delete() } }
             save(d, out)
         }
         if (redacted.isNotEmpty()) prove(out, redacted)
