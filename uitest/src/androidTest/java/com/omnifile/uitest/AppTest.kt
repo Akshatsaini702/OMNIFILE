@@ -15,9 +15,11 @@ import java.util.regex.Pattern
 @RunWith(AndroidJUnit4::class) @FixMethodOrder(MethodSorters.NAME_ASCENDING)
 class AppTest {
     private val inst = InstrumentationRegistry.getInstrumentation(); private val d = UiDevice.getInstance(inst); private val pkg = "com.omnifile.app"
-    private val shots = File(inst.targetContext.getExternalFilesDir(null), "shots").apply { mkdirs() }; private val dir = "/sdcard/Download/Samples"
+    private val shots = "/sdcard/Download/shots"; private val dir = "/sdcard/Download/Samples"
     private fun sh(c: String) = d.executeShellCommand(c)
-    private fun shot(n: String) { d.takeScreenshot(File(shots, "$n.png"), .5f, 90) }
+    /** UiAutomation's own screenshots hang on a software GPU, so the shell takes them. */
+    private fun shot(n: String) { sh("screencap -p $shots/${n.replace(' ', '_')}.png") }
+    private fun note(n: String, t: String) { File(inst.targetContext.getExternalFilesDir(null), n).writeText(t); android.util.Log.i("TestRunner", "$n: " + t.replace('\n', ' ')) }
     private fun nap(ms: Long) = Thread.sleep(ms)
     private fun alive(what: String) { val c = sh("logcat -b crash -d"); assertFalse("$what crashed:\n" + c.take(3500), pkg in c); if (d.hasObject(By.textContains("isn't responding"))) { shot("anr_${what.take(20)}"); d.findObject(By.text("Wait"))?.click() } }
     private fun by(t: String): BySelector = By.text(t)
@@ -31,14 +33,14 @@ class AppTest {
     private fun click(x: Float, y: Float) { d.click((x * d.displayWidth).toInt(), (y * d.displayHeight).toInt()); nap(500) }
     private fun files(part: String) = sh("ls -t /sdcard/Download/Samples /sdcard/Download/OmniFile").lines().filter { part in it }
 
-    @Before fun start() { Configurator.getInstance().setWaitForIdleTimeout(300).setWaitForSelectorTimeout(1000).setActionAcknowledgmentTimeout(300); sh("logcat -b crash -c"); sh("am force-stop $pkg"); sh("mkdir -p /sdcard/Download/OmniFile"); if (!d.isScreenOn) d.wakeUp() }
+    @Before fun start() { Configurator.getInstance().setWaitForIdleTimeout(300).setWaitForSelectorTimeout(1000).setActionAcknowledgmentTimeout(300); sh("logcat -b crash -c"); sh("am force-stop $pkg"); sh("mkdir -p /sdcard/Download/OmniFile"); sh("mkdir -p $shots"); if (!d.isScreenOn) d.wakeUp() }
     @After fun end() { alive("the app"); d.setOrientationNatural(); sh("settings put system font_scale 1.0") }
 
-    @Test fun a_mainScreens() { val t = sh("am start -W -n $pkg/.MainActivity"); File(shots, "startup.txt").writeText(t); nap(2500); shot("01_home"); drag(.5f, .75f, .5f, .3f); shot("01_home_scrolled")
+    @Test fun a_mainScreens() { val t = sh("am start -W -n $pkg/.MainActivity"); note("startup.txt", t); nap(2500); shot("01_home"); drag(.5f, .75f, .5f, .3f); shot("01_home_scrolled")
         listOf("files" to "02_files", "tools" to "03_tools", "activity" to "04_activity", "settings" to "05_settings").forEach { (s, n) -> screen(s); shot(n); alive(s) }; drag(.5f, .8f, .5f, .25f); shot("05_settings_2"); drag(.5f, .8f, .5f, .25f); shot("05_settings_3") }
     /** Opens every sample. Each must reach a viewer, an editor or an honest explanation without crashing. */
     @Test fun b_openEverySample() { val log = StringBuilder(); sh("ls $dir").lines().filter { it.isNotBlank() }.forEachIndexed { i, n -> open(n); nap(if (n.endsWith("wmv") || n.endsWith("flv") || n.endsWith("avi")) 6000 else 900); shot("10_%02d_%s".format(i, n.filter { it.isLetterOrDigit() || it == '.' })); val bad = d.findObject(By.textContains("can't be opened")) != null; log.append("$n: ${if (bad) "FAIL" else "ok"}\n"); alive(n); d.pressBack(); nap(300) }
-        File(shots, "open.txt").writeText(log.toString()); assertFalse("$log", "FAIL" in log) }
+        note("open.txt", log.toString()); assertFalse("$log", "FAIL" in log) }
     @Test fun c_pdfEditing() { open("Research paper.pdf"); nap(800); shot("20_pdf"); tap("Highlight"); nap(300); drag(.2f, .33f, .7f, .38f); shot("20_pdf_highlight"); tap("Draw"); drag(.3f, .55f, .7f, .62f, 40); shot("20_pdf_draw"); tap("Undo"); tap("Save"); shot("20_pdf_save"); tap("Save a copy"); wait(Pattern.compile("Saved as.*"), 20000); shot("20_pdf_saved"); assertTrue(files("Research paper edited").isNotEmpty()) }
     @Test fun c_pdfPagesAndForm() { open("Research paper.pdf"); tap("Pages"); nap(1500); shot("21_pdf_pages"); d.pressBack(); open("Application form.pdf"); nap(600); shot("21_pdf_form") }
     @Test fun d_imageEditing() { open("River evening.jpg"); nap(1200); shot("30_image"); tap("Adjust"); drag(.6f, .83f, .35f, .83f, 40); shot("30_image_adjust"); tap("Filters"); nap(600); tap("Dusk"); shot("30_image_filter"); tap("Text"); type("text", "River"); tap("Add"); nap(500); shot("30_image_text"); tap("Layers"); nap(400); shot("30_image_layers"); tap("Crop"); nap(400); tap("1:1"); shot("30_image_crop"); tap("Apply"); nap(2500); shot("30_image_cropped"); tap("Undo"); tap("Export"); nap(400); shot("30_image_export"); tap("Export a copy"); wait(Pattern.compile("Saved as.*"), 40000); assertTrue(files("River evening edited").isNotEmpty()) }
