@@ -23,7 +23,8 @@ alive() { [ "$(T=15 adb shell echo ok 2>/dev/null | tr -d '\r')" = ok ]; }
 GPU=${GPU:-swangle_indirect}; boot
 # While working on the dev branch, "[ui name|name]" in a commit message runs only those flows. Main always runs them all.
 ONLY=.; [ "${GITHUB_REF_NAME:-}" = dev ] && ONLY=$(git log -1 --pretty=%B | sed -n 's/.*\[ui \([^]]*\)\].*/\1/p' | head -1); [ "${ONLY:-.}" = . ] && ONLY=. || say "only $ONLY"
-for t in $(grep -oE '@Test fun [a-zA-Z_]+' uitest/src/androidTest/java/com/omnifile/uitest/AppTest.kt | awk '{print $3}' | grep -E "$ONLY"); do
+X=1; [ "${GITHUB_REF_NAME:-}" = dev ] && git log -1 --pretty=%B | grep -q "\[three times\]" && X=3
+for t in $(for _ in $(seq $X); do grep -oE '@Test fun [a-zA-Z_]+' uitest/src/androidTest/java/com/omnifile/uitest/AppTest.kt | awk '{print $3}' | grep -E "$ONLY"; done); do
   for try in 1 2; do
     alive || { [ $GPU = swiftshader_indirect ] && GPU=swangle_indirect || GPU=swiftshader_indirect; boot || { say "no emulator"; tail -5 out/emulator$N.txt >> out/run.txt; ./scripts/save-results.sh ui running; continue; }; }
     say "test $t, try $try"; adb logcat -c; T=1500 adb shell am instrument -w -e class com.omnifile.uitest.AppTest#$t com.omnifile.uitest.test/androidx.test.runner.AndroidJUnitRunner > out/ui-$t.txt 2>&1
