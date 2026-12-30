@@ -76,7 +76,7 @@ half4 main(float2 p) {
     val live = b != null && Build.VERSION.SDK_INT >= 31 && s > .02f && !o.lowPower
     // Clearer glass needs less paint but must stay readable, so the shader also dims (or lifts) what is behind it, and the paint never drops below a floor.
     val floor = if (dense) (if (p.dark) .60f else .66f) else (if (p.dark) .26f else .32f); val alpha = if (!live) .96f else (.94f - (if (p.dark) .60f else .52f) * s + (.5f - o.prefs.clear) * .46f).coerceIn(floor, .97f)
-    val blurPx = (26f - 21f * s) * (.4f + 1.2f * o.prefs.blur); val shine = o.prefs.shine / .6f
+    val blurPx = (26f - 21f * s) * (.4f + 1.2f * o.prefs.blur) * (if (dense) 1.7f else 1f); val shine = o.prefs.shine / .6f
     return this.onGloballyPositioned { pos = it.positionInRoot() }.drawBehind {
         val r = minOf(radius.toPx(), size.minDimension / 2); val shape = RoundRect(Rect(Offset.Zero, size), CornerRadius(r)); val path = Path().apply { addRoundRect(shape) }; val l = light.value
         drawIntoCanvas { c -> c.nativeCanvas.drawRoundRect(0f, 0f, size.width, size.height, r, r, android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.TRANSPARENT; setShadowLayer((if (dense) 34 else 20).dp.toPx(), -l.x * 5.dp.toPx(), 8.dp.toPx(), p.shadow.toArgb()) }) }

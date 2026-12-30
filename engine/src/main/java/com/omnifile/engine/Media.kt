@@ -40,6 +40,9 @@ object Ffmpeg {
 }
 
 object Media {
+    /** VP9 stores which kind of colour it holds. Left to itself this FFmpeg marks some films as RGB, which no player accepts, so the kind is always stated. */
+    private const val BT709 = "setparams=colorspace=bt709:color_primaries=bt709:color_trc=bt709:range=tv"
+    private val COLOURS = listOf("-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv")
     private fun n(v: Double) = String.format(Locale.US, "%.3f", v)
     /** H.264 through the phone's own encoder; MPEG-4 in software when a device refuses the size or has none. */
     private fun h264(kbps: Int) = listOf("-c:v", "h264_mediacodec", "-b:v", "${kbps}k", "-g", "60", "-pix_fmt", "yuv420p")
@@ -48,7 +51,7 @@ object Media {
 
     private fun withVideo(pre: List<String>, kbps: Int, post: List<String>, out: File, secs: Double, work: Work, label: String): String {
         val vp = out.extension == "webm"
-        val tries = if (vp) listOf("VP9" to listOf("-c:v", "libvpx-vp9", "-b:v", "${kbps * 7 / 10}k", "-deadline", "realtime", "-cpu-used", "8", "-row-mt", "1", "-pix_fmt", "yuv420p")) else if (out.extension in setOf("mpg")) listOf("MPEG-2" to listOf("-c:v", "mpeg2video", "-b:v", "${kbps * 2}k")) else if (out.extension == "wmv") listOf("WMV 8" to listOf("-c:v", "wmv2", "-b:v", "${kbps * 2}k")) else if (out.extension == "ogv") listOf("Theora" to listOf("-c:v", "libtheora", "-b:v", "${kbps}k")) else if (out.extension == "avi") listOf("MPEG-4, software" to mpeg4(kbps)) else (if (Phone.direct) listOf("H.264, hardware" to h264(kbps)) else emptyList()) + listOf("H.264" to emptyList(), "MPEG-4, software" to mpeg4(kbps))
+        val tries = if (vp) listOf("VP9" to listOf("-c:v", "libvpx-vp9", "-b:v", "${kbps * 7 / 10}k", "-deadline", "realtime", "-cpu-used", "8", "-row-mt", "1", "-pix_fmt", "yuv420p") + COLOURS) else if (out.extension in setOf("mpg")) listOf("MPEG-2" to listOf("-c:v", "mpeg2video", "-b:v", "${kbps * 2}k")) else if (out.extension == "wmv") listOf("WMV 8" to listOf("-c:v", "wmv2", "-b:v", "${kbps * 2}k")) else if (out.extension == "ogv") listOf("Theora" to listOf("-c:v", "libtheora", "-b:v", "${kbps}k")) else if (out.extension == "avi") listOf("MPEG-4, software" to mpeg4(kbps)) else (if (Phone.direct) listOf("H.264, hardware" to h264(kbps)) else emptyList()) + listOf("H.264" to emptyList(), "MPEG-4, software" to mpeg4(kbps))
         var err: Throwable? = null
         for ((name, enc) in tries) try { out.delete(); if (enc.isEmpty()) { twoStep(pre, kbps, post, out, secs, work, label); return name }; Ffmpeg.run(pre + enc + post + out.path, secs, work, label); if (out.length() > 0 && Ffmpeg.probe(out)?.hasVideo == true) return name; if (name == "H.264, hardware") Phone.direct = false } catch (e: EngineException) { android.util.Log.w("route", "$name failed: ${e.cause?.message}"); err = e }
         throw err ?: EngineException("The video couldn't be encoded on this phone.")
@@ -75,7 +78,7 @@ object Media {
         }
         val k = if (maxSide > 0) minOf(1.0, maxSide.toDouble() / maxOf(i.width, i.height)) else 1.0
         val kb = if (kbpsOverride > 0) kbpsOverride else minOf(kbpsFor((i.width * k).toInt(), (i.height * k).toInt(), if (fps > 0) fps.toDouble() else i.fps, level), if (i.bitrate > 0 && level != "high" && level != "original") (i.bitrate / 1000).toInt().coerceAtLeast(250) else Int.MAX_VALUE)
-        val post = listOf("-vf", even(maxSide)) + (if (fps > 0) listOf("-r", "$fps") else emptyList()) + (if (i.hasAudio) audioFor(out.extension, if (level == "low") 96 else 160) else listOf("-an")) + (if (out.extension in setOf("mp4", "mov", "m4v")) listOf("-movflags", "+faststart") else emptyList())
+        val post = listOf("-vf", even(maxSide) + if (out.extension == "webm") ":out_color_matrix=bt709:out_range=tv,$BT709" else "") + (if (fps > 0) listOf("-r", "$fps") else emptyList()) + (if (i.hasAudio) audioFor(out.extension, if (level == "low") 96 else 160) else listOf("-an")) + (if (out.extension in setOf("mp4", "mov", "m4v")) listOf("-movflags", "+faststart") else emptyList())
         return withVideo(listOf("-y", "-i", src.path, "-map", "0:v:0", "-map", "0:a:0?"), kb, post, out, i.seconds, work, "Encoding") + ", about $kb kbps"
     }
     fun toAudio(src: File, out: File, kbps: Int, sampleRate: Int, channels: Int, work: Work, filter: String? = null, start: Double = 0.0, end: Double = 0.0) {
@@ -95,7 +98,7 @@ object Media {
     }
     /** VP9 in software, which holds rates far below what a phone's own encoder accepts. [sound] is in kbps; 0 leaves the sound out. */
     fun tinyVideo(src: File, out: File, kbps: Int, side: Int, fps: Int, sound: Int, work: Work) { val i = Ffmpeg.probe(src) ?: fail("This video can't be read.")
-        Ffmpeg.run(listOf("-y", "-i", src.path, "-map", "0:v:0") + (if (sound > 0) listOf("-map", "0:a:0?") else emptyList()) + listOf("-vf", "scale='if(gte(iw,ih),min($side,iw),-2)':'if(gte(iw,ih),-2,min($side,ih))':flags=area,scale=max(2\\,trunc(iw/2)*2):max(2\\,trunc(ih/2)*2)", "-r", "${minOf(fps.toDouble(), if (i.fps > 0) i.fps else 30.0)}", "-c:v", "libvpx-vp9", "-b:v", "${kbps}k", "-deadline", "good", "-cpu-used", "4", "-row-mt", "1", "-g", "9999", "-pix_fmt", "yuv420p") + (if (sound > 0) listOf("-c:a", "libopus", "-ar", "48000", "-ac", "1", "-b:a", "${sound}k", "-frame_duration", "60") else listOf("-an")) + listOf("-map_metadata", "-1", "-map_chapters", "-1", "-fflags", "+bitexact", out.path), i.seconds, work, "Encoding") }
+        Ffmpeg.run(listOf("-y", "-i", src.path, "-map", "0:v:0") + (if (sound > 0) listOf("-map", "0:a:0?") else emptyList()) + listOf("-vf", "scale='if(gte(iw,ih),min($side,iw),-2)':'if(gte(iw,ih),-2,min($side,ih))':flags=area,scale=max(2\\,trunc(iw/2)*2):max(2\\,trunc(ih/2)*2):out_color_matrix=bt709:out_range=tv,$BT709", "-r", "${minOf(fps.toDouble(), if (i.fps > 0) i.fps else 30.0)}", "-c:v", "libvpx-vp9", "-b:v", "${kbps}k", "-deadline", "good", "-cpu-used", "4", "-row-mt", "1", "-g", "9999", "-pix_fmt", "yuv420p") + COLOURS + (if (sound > 0) listOf("-c:a", "libopus", "-ar", "48000", "-ac", "1", "-b:a", "${sound}k", "-frame_duration", "60") else listOf("-an")) + listOf("-map_metadata", "-1", "-map_chapters", "-1", "-fflags", "+bitexact", out.path), i.seconds, work, "Encoding") }
     /** Opus with one channel, down to a few hundred bits a second. */
     fun tinyAudio(src: File, out: File, bits: Int, work: Work) { val i = Ffmpeg.probe(src) ?: fail("This sound can't be read."); if (!i.hasAudio) fail("This file has no sound track.")
         Ffmpeg.run(listOf("-y", "-i", src.path, "-vn", "-map", "0:a:0", "-c:a", "libopus", "-ar", "48000", "-ac", "1", "-b:a", "$bits", "-frame_duration", "60", "-map_metadata", "-1", "-fflags", "+bitexact", "-flags:a", "+bitexact", out.path), i.seconds, work, "Encoding") }
@@ -166,7 +169,7 @@ object Media {
             p.music.forEachIndexed { k, m -> val i = idx++; args.addAll(listOf("-ss", n(m.from), "-i", m.path)); val ms = (m.at * 1000).toLong(); g.append("[$i:a:0]aresample=44100,aformat=sample_fmts=fltp:channel_layouts=stereo,volume=${m.volume},adelay=$ms|$ms[m$k];") }
             g.append("[$al]" + p.music.indices.joinToString("") { "[m$it]" } + "amix=inputs=${p.music.size + 1}:duration=first:normalize=0[am];"); al = "am"
         }
-        g.append("[$vl]format=yuv420p[vout]"); val kb = if (kbps > 0) kbps else kbpsFor(w, h, p.fps.toDouble(), level)
+        g.append("[$vl]format=yuv420p${if (out.extension == "webm") ",$BT709" else ""}[vout]"); val kb = if (kbps > 0) kbps else kbpsFor(w, h, p.fps.toDouble(), level)
         return withVideo(args + listOf("-filter_complex", g.toString(), "-map", "[vout]", "-map", "[$al]"), kb, audioFor(out.extension, 160) + listOf("-t", n(p.seconds)) + (if (out.extension in setOf("mp4", "mov")) listOf("-movflags", "+faststart") else emptyList()), out, p.seconds, work, "Rendering") + ", $w × $h"
     }
 }

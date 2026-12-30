@@ -91,14 +91,16 @@ override fun read(b: ByteArray, o: Int, l: Int) = z.read(b, o, l) }) } }
         fun pump(f: File, o: (ByteArray, Int) -> Unit) = f.inputStream().use { i -> val b = ByteArray(1 shl 16); while (true) { val n = i.read(b); if (n < 0) break; o(b, n); done += n; work.progress(done.toFloat() / total, f.name) } }
         when {
             kind == "zip" -> wrap { val z = ZipFile(out, password?.toCharArray()); named.forEach { (f, n) -> work.progress(done.toFloat() / total, f.name); z.addFile(f, ZipParameters().apply { fileNameInZip = n; compressionLevel = when { level <= 1 -> CompressionLevel.FASTEST; level <= 4 -> CompressionLevel.FAST; level <= 7 -> CompressionLevel.NORMAL; else -> CompressionLevel.ULTRA }; if (password != null) { isEncryptFiles = true; encryptionMethod = EncryptionMethod.AES; aesKeyStrength = AesKeyStrength.KEY_STRENGTH_256 } }); done += f.length() } }
-            kind == "7z" -> { if (password != null) fail("OmniFile can't create 7Z archives with a password. Use ZIP for that."); SevenZOutputFile(out).use { z -> z.setContentMethods(listOf(org.apache.commons.compress.archivers.sevenz.SevenZMethodConfiguration(org.apache.commons.compress.archivers.sevenz.SevenZMethod.LZMA2, org.tukaani.xz.LZMA2Options(level.coerceIn(1, 7))))); named.forEach { (f, n) -> z.putArchiveEntry(z.createArchiveEntry(f, n)); pump(f) { b, k -> z.write(b, 0, k) }; z.closeArchiveEntry() } } }
+            kind == "7z" -> { if (password != null) fail("OmniFile can't create 7Z archives with a password. Use ZIP for that."); SevenZOutputFile(out).use { z -> z.setContentMethods(listOf(org.apache.commons.compress.archivers.sevenz.SevenZMethodConfiguration(org.apache.commons.compress.archivers.sevenz.SevenZMethod.LZMA2, lzma(level)))); named.forEach { (f, n) -> z.putArchiveEntry(z.createArchiveEntry(f, n)); pump(f) { b, k -> z.write(b, 0, k) }; z.closeArchiveEntry() } } }
             kind.startsWith("tar") -> { if (password != null) fail("TAR archives can't have a password. Use ZIP for that."); TarArchiveOutputStream(compressor(out.outputStream().buffered(1 shl 16), kind.substringAfter("tar.", ""), level), "UTF-8").use { t -> t.setLongFileMode(TarArchiveOutputStream.LONGFILE_POSIX); t.setBigNumberMode(TarArchiveOutputStream.BIGNUMBER_POSIX); t.setAddPaxHeadersForNonAsciiNames(true); named.forEach { (f, n) -> t.putArchiveEntry(TarArchiveEntry(f, n)); pump(f) { b, k -> t.write(b, 0, k) }; t.closeArchiveEntry() } } }
             else -> fail("OmniFile can't create ${kind.uppercase()} archives.")
         }
     }
+    /** LZMA2 with a window this phone has the memory for. The encoder needs about twelve times its window. */
+    private fun lzma(level: Int) = org.tukaani.xz.LZMA2Options(level.coerceIn(1, 7)).apply { dictSize = minOf(dictSize.toLong(), Runtime.getRuntime().maxMemory() / 32).toInt().coerceAtLeast(1 shl 20) }
     fun compressor(o: OutputStream, kind: String, level: Int): OutputStream = when (kind) {
         "gz" -> object : java.util.zip.GZIPOutputStream(o, 1 shl 16) { init { def.setLevel(level.coerceIn(1, 9)) } }
-        "bz2" -> org.apache.commons.compress.compressors.bzip2.BZip2CompressorOutputStream(o, level.coerceIn(1, 9)); "xz" -> org.tukaani.xz.XZOutputStream(o, org.tukaani.xz.LZMA2Options(level.coerceIn(1, 7))); "zst" -> com.github.luben.zstd.ZstdOutputStream(o, level * 2); else -> o
+        "bz2" -> org.apache.commons.compress.compressors.bzip2.BZip2CompressorOutputStream(o, level.coerceIn(1, 9)); "xz" -> org.tukaani.xz.XZOutputStream(o, lzma(level)); "zst" -> com.github.luben.zstd.ZstdOutputStream(o, level * 2); else -> o
     }
 
     /** Minimal ISO 9660 reader, with Joliet names. */

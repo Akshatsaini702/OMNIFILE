@@ -26,7 +26,8 @@ class AppTest {
     private fun has(t: String, ms: Long = 6000) = d.wait(Until.hasObject(By.text(t)), ms) == true || d.hasObject(By.desc(t))
     private fun tap(t: String, ms: Long = 8000) { val end = System.currentTimeMillis() + ms; while (System.currentTimeMillis() < end) { val o = runCatching { d.findObject(By.text(t)) ?: d.findObject(By.desc(t)) }.getOrNull(); if (o != null && runCatching { o.click() }.isSuccess) { nap(450); return }; nap(150) }; shot("missing_" + t.filter { it.isLetterOrDigit() }); alive(t); fail("\"$t\" was not on the screen") }
     /** Taps something in a row that scrolls sideways, at height [y]. */
-    private fun slide(t: String, y: Float = .93f) { repeat(7) { i -> if (d.findObject(By.text(t)) != null || d.findObject(By.desc(t)) != null) { tap(t); nap(900); return }; if (i < 6) drag(.8f, y, .4f, y, 60) }; shot("missing_" + t.filter { it.isLetterOrDigit() }); alive(t); fail("\"$t\" was not in the row") }
+    private fun shown(t: String) = (d.findObject(By.text(t)) ?: d.findObject(By.desc(t)))?.let { runCatching { it.visibleBounds.let { b -> b.width() > 20 && b.left >= 0 && b.right <= d.displayWidth } }.getOrDefault(false) } == true
+    private fun slide(t: String, y: Float = .93f) { repeat(14) { i -> if (shown(t)) { tap(t); nap(900); return }; if (i < 6) drag(.8f, y, .4f, y, 60) else drag(.3f, y, .8f, y, 60) }; shot("missing_" + t.filter { it.isLetterOrDigit() }); alive(t); fail("\"$t\" was not in the row") }
     private fun ready() { nap(500); d.wait(Until.gone(By.text("Opening")), 15000); nap(1200) }
     private fun wait(t: Pattern, ms: Long): UiObject2 = d.wait(Until.findObject(By.text(t)), ms) ?: run { shot("timeout"); alive("$t"); throw AssertionError("$t did not appear") }
     private fun type(field: String, text: String) { val o = d.wait(Until.findObject(By.clazz("android.widget.EditText")), 5000) ?: throw AssertionError("no field $field"); o.text = text; nap(300) }

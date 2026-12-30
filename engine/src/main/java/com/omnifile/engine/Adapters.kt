@@ -106,6 +106,8 @@ object Engines { val graph by lazy { ConversionGraph(listOf(ImageAdapter(), PdfA
 
 /** Reopens every result before it is reported as finished. */
 object Validator {
+    /** Really decodes the first seconds. A file can have a perfect header and still hold nothing a player can show. */
+    private fun plays(f: File, track: String) = try { Ffmpeg.run(listOf("-v", "error", "-xerror", "-t", "3", "-i", f.path, "-map", track, "-f", "null", "-"), 0.0, Work(File(System.getProperty("java.io.tmpdir") ?: f.parent!!))); true } catch (e: EngineException) { android.util.Log.w("route", "${f.name} doesn't play: ${e.cause?.message?.takeLast(300)}"); false }
     fun check(f: File, format: String) {
         if (!f.isFile || f.length() == 0L) fail("The result was empty, so it was thrown away."); val fam = Formats[format].family
         val ok = runCatching { when {
@@ -115,8 +117,8 @@ object Validator {
             format in setOf("xlsx", "xls", "xlsm") -> Sheets.open(f, format).use { it.names.isNotEmpty() }
             format == "odt" || format == "ods" -> OpcPackage.open(f).peek("content.xml") != null
             fam == Family.IMAGE && format != "svg" -> Images.size(f, format)?.let { it.first > 0 } == true
-            fam == Family.VIDEO -> Ffmpeg.probe(f)?.hasVideo == true
-            fam == Family.AUDIO -> Ffmpeg.probe(f)?.hasAudio == true
+            fam == Family.VIDEO -> Ffmpeg.probe(f)?.hasVideo == true && plays(f, "0:v:0")
+            fam == Family.AUDIO -> Ffmpeg.probe(f)?.hasAudio == true && plays(f, "0:a:0")
             fam == Family.ARCHIVE -> Archives.list(f, format).isNotEmpty()
             Data.check(format, if (format in Data.checkable) TextFiles.read(f).text else "") != null -> false
             else -> true
