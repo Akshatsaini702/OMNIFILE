@@ -31,7 +31,7 @@ class AppTest {
     private fun click(x: Float, y: Float) { d.click((x * d.displayWidth).toInt(), (y * d.displayHeight).toInt()); nap(500) }
     private fun files(part: String) = sh("ls -t /sdcard/Download/Samples /sdcard/Download/OmniFile").lines().filter { part in it }
 
-    @Before fun start() { sh("logcat -b crash -c"); sh("am force-stop $pkg"); sh("mkdir -p /sdcard/Download/OmniFile"); if (!d.isScreenOn) d.wakeUp() }
+    @Before fun start() { Configurator.getInstance().setWaitForIdleTimeout(300).setWaitForSelectorTimeout(1000).setActionAcknowledgmentTimeout(300); sh("logcat -b crash -c"); sh("am force-stop $pkg"); sh("mkdir -p /sdcard/Download/OmniFile"); if (!d.isScreenOn) d.wakeUp() }
     @After fun end() { alive("the app"); d.setOrientationNatural(); sh("settings put system font_scale 1.0") }
 
     @Test fun a_mainScreens() { val t = sh("am start -W -n $pkg/.MainActivity"); File(shots, "startup.txt").writeText(t); nap(2500); shot("01_home"); drag(.5f, .75f, .5f, .3f); shot("01_home_scrolled")

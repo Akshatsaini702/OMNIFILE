@@ -42,7 +42,8 @@ jobs:
   device:
     needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 55
+    strategy: { fail-fast: false, matrix: { part: [engine, ui] } }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -53,6 +54,7 @@ jobs:
           sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
           which convert || sudo apt-get install -yq imagemagick
       - uses: reactivecircus/android-emulator-runner@v2
+        timeout-minutes: 42
         with:
           api-level: 34
           target: google_apis
@@ -64,10 +66,13 @@ jobs:
           disk-size: 8G
           disable-animations: false
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: ./scripts/device-tests.sh
+          script: ./scripts/device-tests.sh ${{ matrix.part }}
       - name: Write results to the ci-output branch
         if: always()
         run: |
-          git fetch -q origin ci-output; cp -r out /tmp/device; git worktree add -q -f /tmp/ci origin/ci-output; cd /tmp/ci; mkdir -p device; cp -r /tmp/device/. device/; echo "${{ github.sha }} device=${{ job.status }}" > device-status.txt
-          git add -A; git -c user.name=omnifile-ci -c user.email=ci@users.noreply.github.com commit -qm "Device results ${{ github.sha }}"
-          git push -qf https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} HEAD:ci-output
+          mkdir -p out
+          for i in 1 2 3 4 5; do
+            git fetch -q origin ci-output; rm -rf /tmp/ci; git worktree prune; git worktree add -q -f /tmp/ci origin/ci-output
+            mkdir -p /tmp/ci/${{ matrix.part }}; cp -r out/. /tmp/ci/${{ matrix.part }}/; echo "${{ github.sha }} ${{ job.status }}" > /tmp/ci/${{ matrix.part }}-status.txt
+            (cd /tmp/ci; git add -A; git -c user.name=omnifile-ci -c user.email=ci@users.noreply.github.com commit -qm "${{ matrix.part }} results ${{ github.sha }}"; git push -q https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} HEAD:ci-output) && break; sleep 5
+          done

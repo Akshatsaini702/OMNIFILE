@@ -17,7 +17,8 @@ class DeviceTest {
     private val inst = InstrumentationRegistry.getInstrumentation(); private val ctx = inst.targetContext
     private val home = File(ctx.getExternalFilesDir(null), "t"); private val src = File(home, "samples"); private val out = File(home, "out"); private val rep = File(home, "report")
     private fun s(n: String) = File(src, n)
-    private fun work() = Work(File(home, "w${System.nanoTime()}").apply { mkdirs() })
+    /** Any single operation gets 60 seconds, so one hang can't hide the other results. */
+    private fun work(): Work { val end = System.currentTimeMillis() + 60_000; return Work(File(home, "w${System.nanoTime()}").apply { mkdirs() }, cancelled = { System.currentTimeMillis() > end }) }
     private fun job(op: String, vararg names: String, p: Map<String, String> = emptyMap()): JobOutcome = Jobs.run(JobSpec(op, op, names.map { JobInput(s(it).path, it) }, p), out, work())
     private fun first(o: JobOutcome) = File(o.files[0])
     private fun refuses(part: String, f: () -> Unit) { try { f() } catch (e: EngineException) { assertTrue(e.message, e.message!!.contains(part, true)); return }; fail("Expected a refusal mentioning \"$part\"") }
@@ -30,17 +31,17 @@ class DeviceTest {
 
     /** Every advertised conversion, on every sample. The result is written to a table and also validated by the engine. */
     @Test fun a_everyRoute() {
-        val rows = ArrayList<String>(); val bad = ArrayList<String>(); val slow = setOf("webm", "wmv", "mpg", "mkv", "mov", "avi")
+        val rows = ArrayList<String>(); val bad = ArrayList<String>(); File(rep, "routes.csv").writeText("file,from,to,result,bytes,ms,error\n"); val slow = setOf("webm", "wmv", "mpg", "mkv", "mov", "avi")
         src.listFiles()!!.sorted().filter { it.name !in setOf("broken.json", "Scanned page.pdf") }.forEach { f ->
             val d = Detector.detect(f).format; val opt = ConvertOptions(password = if (f.name == "Locked.pdf") "open123" else null, dpi = 96, videoPreset = "low", maxSide = if (d.family == Family.VIDEO) 480 else 0)
             Engines.graph.targets(d.id).keys.filter { !(d.family == Family.VIDEO && f.name !in setOf("clip.mp4", "web.webm") && it in slow) }.forEach { to ->
                 if (f.name == "Locked.pdf" && to in setOf("jpg", "png", "webp", "pptx")) return@forEach
                 val t = System.currentTimeMillis(); val dir = File(out, "r").apply { mkdirs() }
                 val r = runCatching { val x = Engines.graph.run(f, f.name, d.id, to, opt, dir, work()); x.files.forEach { v -> Formats.byExtension(v.name)?.let { Validator.check(v, it.id) }; val g = Detector.detect(v, "x").format.id; if (g != to && !(Formats[to].family == Family.CODE || to == "txt" || Formats[to].family == Family.ARCHIVE && g != "bin") && g !in setOf("bin")) error("made $g instead of $to") }; x.files.sumOf { it.length() } }
-                dir.deleteRecursively(); val why = r.exceptionOrNull()?.let { (it.message ?: it.javaClass.name).replace(Regex("[\\n,]+"), " ").take(220) } ?: ""
+                dir.deleteRecursively(); File(rep, "routes.csv").appendText("${f.name},${d.id},$to,${if (r.isSuccess) "ok" else "FAIL"},${r.getOrNull() ?: 0},${System.currentTimeMillis() - t},${(r.exceptionOrNull()?.let { it.message ?: it.javaClass.name } ?: "").replace(Regex("[\\n,]+"), " ").take(220)}\n"); val why = r.exceptionOrNull()?.let { (it.message ?: it.javaClass.name).replace(Regex("[\\n,]+"), " ").take(220) } ?: ""
                 rows.add("${f.name},${d.id},$to,${if (r.isSuccess) "ok" else "FAIL"},${r.getOrNull() ?: 0},${System.currentTimeMillis() - t},$why"); if (r.isFailure) { bad.add("${f.name} to $to: $why"); android.util.Log.w("route", "${f.name} to $to", r.exceptionOrNull()) }
             } }
-        File(rep, "routes.csv").writeText("file,from,to,result,bytes,ms,error\n" + rows.joinToString("\n")); assertTrue("${bad.size} of ${rows.size} failed:\n" + bad.joinToString("\n"), bad.isEmpty())
+        assertTrue("${bad.size} of ${rows.size} failed:\n" + bad.joinToString("\n"), bad.isEmpty())
     }
     @Test fun b_detectsEverySample() { val want = mapOf("Lab manual.doc" to "doc", "Marks.xls" to "xls", "Seminar.ppt" to "ppt", "Book.epub" to "epub", "Marks.ods" to "ods", "film.mkv" to "mkv", "web.webm" to "webm", "library.db" to "sqlite", "pyramid.stl" to "stl", "plan.dxf" to "dxf", "song.m4a" to "m4a", "song.opus" to "opus"); want.forEach { (n, f) -> assertEquals(n, f, Detector.detect(s(n)).format.id) }
         src.listFiles()!!.forEach { assertTrue(it.name, Inspector.facts(it, it.name, ctx).size >= 5) } }
