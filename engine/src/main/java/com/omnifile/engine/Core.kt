@@ -18,7 +18,9 @@ class Work(val cacheDir: File, private val onProgress: (Float?, String) -> Unit 
     fun tempDir(): File = File(cacheDir, "d_${System.nanoTime()}").apply { mkdirs() }
 }
 
-data class Result(val files: List<File>, val note: String = "")
+/** What compressing one file did. [target] is 0 when none was asked for, and [lost] says in plain words what was given up. */
+@kotlinx.serialization.Serializable data class Shrunk(val name: String, val before: Long, val after: Long, val target: Long = 0, val reached: Boolean = true, val how: String = "", val lost: String = "")
+data class Result(val files: List<File>, val note: String = "", val shrunk: List<Shrunk> = emptyList())
 
 object Names {
     fun base(name: String): String = name.replace(Regex("\\.(tar\\.\\w+|[A-Za-z0-9]{1,8})$"), "").ifBlank { name }
@@ -35,6 +37,7 @@ object Names {
 
 fun formatSize(bytes: Long): String = when {
     bytes < 1000 -> "$bytes B"
+    bytes < 10_000 -> String.format(java.util.Locale.US, "%.1f KB", bytes / 1000.0).replace(".0 ", " ")
     bytes < 1_000_000 -> "${bytes / 1000} KB"
     bytes < 1_000_000_000 -> String.format(java.util.Locale.US, "%.1f MB", bytes / 1e6)
     else -> String.format(java.util.Locale.US, "%.2f GB", bytes / 1e9)

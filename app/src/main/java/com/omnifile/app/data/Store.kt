@@ -26,9 +26,9 @@ import javax.inject.Singleton
 @Serializable
 data class Prefs(
     val mode: String = "system", val darkTheme: String = "obsidian", val lightTheme: String = "arctic", val accent: Int? = null, val background: Int? = null,
-    val liquid: Boolean = true, val glass: Float = 1f, val blur: Float = .5f, val corner: Float = 1f, val compact: Boolean = false,
+    val liquid: Boolean = true, val glass: Float = 1f, val blur: Float = .5f, val clear: Float = .5f, val shine: Float = .6f, val glow: Float = 1f, val tilt: Boolean = true, val corner: Float = 1f, val compact: Boolean = false,
     val motion: Float = 1f, val followSystemMotion: Boolean = true,
-    val haptics: Boolean = true, val hapticStrength: Int = 1, val hapticNav: Boolean = true, val hapticEdit: Boolean = true, val hapticFiles: Boolean = true, val hapticAlerts: Boolean = true,
+    val haptics: Boolean = true, val hapticStrength: Int = 1, val hapticNav: Boolean = true, val hapticEdit: Boolean = true, val hapticFiles: Boolean = true, val hapticAlerts: Boolean = true, val hapticSlide: Boolean = true, val hapticGesture: Boolean = true,
     val quick: List<String> = listOf("pdf", "image", "video", "audio", "office", "convert", "compress", "scan", "archive", "code"), val home: List<String> = listOf("recent", "quick", "activity", "storage"),
     val grid: Boolean = false, val sort: String = "date", val showHidden: Boolean = false, val codeWrap: Boolean = true, val codeSize: Int = 14, val ocr: String = "en,hi",
 )
@@ -50,6 +50,7 @@ private val Context.store by preferencesDataStore("omnifile")
     @Upsert suspend fun put(r: Recent)
     @Query("UPDATE recent SET starred = :s WHERE path = :p") suspend fun star(p: String, s: Boolean)
     @Query("UPDATE recent SET position = :v WHERE path = :p") suspend fun position(p: String, v: String)
+    @Query("SELECT path FROM recent") suspend fun paths(): List<String>
     @Query("DELETE FROM recent WHERE path = :p") suspend fun delete(p: String)
     @Query("DELETE FROM recent WHERE starred = 0") suspend fun clear()
 }
@@ -57,6 +58,7 @@ private val Context.store by preferencesDataStore("omnifile")
     @Query("SELECT * FROM task ORDER BY createdAt DESC LIMIT 100") fun all(): Flow<List<TaskRow>>
     @Query("SELECT * FROM task WHERE id = :id") fun watch(id: String): Flow<TaskRow?>
     @Query("SELECT * FROM task WHERE id = :id") suspend fun get(id: String): TaskRow?
+    @Query("SELECT * FROM task") suspend fun now(): List<TaskRow>
     @Upsert suspend fun put(t: TaskRow)
     @Query("UPDATE task SET progress = :p, step = :s, state = 'running' WHERE id = :id AND state IN ('queued','running')") suspend fun progress(id: String, p: Float?, s: String)
     @Query("UPDATE task SET state = :state, outcome = :outcome, error = :error, progress = NULL WHERE id = :id") suspend fun finish(id: String, state: String, outcome: String?, error: String?)

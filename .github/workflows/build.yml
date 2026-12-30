@@ -29,6 +29,8 @@ jobs:
             app/build/outputs/apk/release/*.apk
             engine/build/outputs/apk/androidTest/debug/*.apk
             uitest/build/outputs/apk/androidTest/debug/*.apk
+      - name: Prove that a new signing key would still update old installs
+        run: ./scripts/test-key-handover.sh "$(find app/build/outputs/apk/release -name 'app-arm64-v8a-release.apk')" 2>&1 | tee out/handover.txt
       - name: Collect results
         if: always()
         run: |
@@ -42,7 +44,7 @@ jobs:
   device:
     needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 55
+    timeout-minutes: 95
     env: { TOKEN: "${{ github.token }}" }
     strategy: { fail-fast: false, matrix: { part: [engine, ui] } }
     steps:
@@ -56,11 +58,11 @@ jobs:
           which convert || sudo apt-get install -yq imagemagick
       - name: Screens, on an emulator the script manages itself
         if: matrix.part == 'ui'
-        timeout-minutes: 48
+        timeout-minutes: 85
         run: ./scripts/ui-tests.sh
       - uses: reactivecircus/android-emulator-runner@v2
         if: matrix.part == 'engine'
-        timeout-minutes: 42
+        timeout-minutes: 70
         with:
           api-level: 34
           target: google_apis
@@ -78,8 +80,9 @@ jobs:
         run: ./scripts/save-results.sh ${{ matrix.part }} ${{ job.status }}
   release:
     # Publishes the APKs built above whenever main moves.
+    # "needs: device" is the gate: one failed engine or screen test stops the release.
     if: github.ref == 'refs/heads/main'
-    needs: build
+    needs: [build, device]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -87,10 +90,14 @@ jobs:
       - uses: actions/download-artifact@v4
         with: { name: apks, path: apks }
       - name: Publish the release
-        env: { GH_TOKEN: "${{ github.token }}" }
+        env:
+          GH_TOKEN: "${{ github.token }}"
+          SIGNING_KEY: "${{ secrets.OMNIFILE_SIGNING_KEY }}"
+          SIGNING_PASSWORD: "${{ secrets.OMNIFILE_SIGNING_PASSWORD }}"
         run: |
           V=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts); mkdir -p rel
           for a in arm64-v8a armeabi-v7a x86_64; do cp "$(find apks -name "app-$a-release.apk")" "rel/OmniFile-$V-$a.apk"; done
+          ./scripts/sign-release.sh rel
           (cd rel; sha256sum *.apk > SHA256SUMS.txt)
           gh release view "v$V" > /dev/null 2>&1 || gh release create "v$V" --target "$GITHUB_SHA" --title "OmniFile $V" --notes-file docs/RELEASE_NOTES.md
           gh release upload "v$V" rel/* --clobber

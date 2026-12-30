@@ -16,6 +16,8 @@ object Images {
         "raw" -> rawPreview(file)?.let { decodeBytes(it, maxSide) } ?: fail("This raw photo has no preview picture inside, so OmniFile can't show it.")
         else -> native(ImageDecoder.createSource(file), maxSide) ?: runCatching { viaFfmpeg(file, maxSide, work) }.getOrNull() ?: fail("This picture is damaged or uses a kind of ${Formats[format].label} this phone can't decode.")
     }
+    /** The longest side the editor can work at on this phone: the picture's own size when memory allows. */
+    fun editSide(w: Int, h: Int, phoneMemory: Long): Int { val most = when { phoneMemory >= 7_000_000_000 -> 50_000_000L; phoneMemory >= 5_000_000_000 -> 26_000_000L; else -> 13_000_000L }; val n = w.toLong() * h; return if (n <= most) 0 else (maxOf(w, h) * Math.sqrt(most.toDouble() / n)).toInt() }
     fun decodeBytes(b: ByteArray, maxSide: Int): Bitmap? = native(ImageDecoder.createSource(ByteBuffer.wrap(b)), maxSide)
 
     private fun native(src: ImageDecoder.Source, maxSide: Int): Bitmap? = try {
@@ -108,22 +110,6 @@ object Images {
     fun exif(f: File): List<Pair<String, String>> = runCatching { val e = ExifInterface(f); (TAGS.mapNotNull { t -> e.getAttribute(t)?.takeIf { it.isNotBlank() }?.let { t.replace(Regex("([a-z])([A-Z])"), "$1 $2") to it } }) + (e.latLong?.let { listOf("Location" to "%.5f, %.5f".format(java.util.Locale.US, it[0], it[1])) } ?: emptyList()) }.getOrDefault(emptyList())
     fun editExif(f: File, values: Map<String, String?>) { val e = ExifInterface(f); values.forEach { (k, v) -> e.setAttribute(k, v) }; e.saveAttributes() }
 
-    /** Shrinks a picture. With [targetBytes] it searches quality first and size second for the best picture that fits. */
-    fun compress(src: File, format: String, quality: Int, maxSide: Int, targetBytes: Long, stripMeta: Boolean, out: File, work: Work): String {
-        val to = Formats.byExtension(out.name)?.id ?: "jpg"
-        var bmp = decode(src, format, maxSide, work)
-        if (targetBytes <= 0) { encode(bmp, to, quality, out, work); if (!stripMeta && to in EXIF_OUT) copyExif(src, out); return "Quality $quality, ${bmp.width} × ${bmp.height}" }
-        var used = 0
-        for (round in 0..7) {
-            work.progress(round / 8f, "Trying ${bmp.width} × ${bmp.height}")
-            var lo = 25; var hi = 95; var best: ByteArray? = null
-            while (lo <= hi) { work.check(); val q = (lo + hi) / 2; val o = ByteArrayOutputStream(); val f = work.temp(to); encode(bmp, to, q, f, work); o.write(f.readBytes()); f.delete(); if (o.size() <= targetBytes) { best = o.toByteArray(); used = q; lo = q + 1 } else hi = q - 1; if (to == "png") break }
-            if (best != null) { out.writeBytes(best); return "Quality $used, ${bmp.width} × ${bmp.height}" }
-            if (minOf(bmp.width, bmp.height) < 64) break
-            bmp = Bitmap.createScaledBitmap(bmp, (bmp.width * .75f).toInt(), (bmp.height * .75f).toInt(), true)
-        }
-        fail("This picture can't go below ${formatSize(targetBytes)} and stay recognisable. Try a larger size.")
-    }
     /** Makes a larger file honestly: more pixels and top quality, then optional padding in a comment the format allows. */
     fun enlarge(src: File, format: String, targetBytes: Long, out: File, work: Work): String {
         var bmp = decode(src, format, 0, work); val to = Formats.byExtension(out.name)?.id ?: "jpg"; encode(bmp, to, 100, out, work)
@@ -158,16 +144,23 @@ object Images {
     private inline fun eachRow(b: Bitmap, f: (IntArray) -> Unit): Bitmap { val o = b.copy(Bitmap.Config.ARGB_8888, true); val px = IntArray(b.width); for (y in 0 until b.height) { o.getPixels(px, 0, b.width, 0, y, b.width, 1); f(px); o.setPixels(px, 0, b.width, 0, y, b.width, 1) }; return o }
 
     /** Three box passes, close to a Gaussian, at a cost that does not grow with the radius. */
-    fun blur(b: Bitmap, radius: Float): Bitmap {
-        val r = radius.toInt(); if (r < 1) return b; val w = b.width; val h = b.height; val a = IntArray(w * h); b.getPixels(a, 0, w, 0, 0, w, h); val t = IntArray(w * h); val n = 2 * r + 1
+    fun blur(b: Bitmap, radius: Float): Bitmap = bands(b, radius.toInt() * 2 + 2) { blurPart(it, radius) }
+    /** Runs a filter over a large picture in strips, so it never needs the whole picture in memory twice. Strips overlap by the filter's reach, so no seam shows. */
+    private fun bands(b: Bitmap, reach: Int, f: (Bitmap) -> Bitmap): Bitmap { if (b.width.toLong() * b.height < 14_000_000) return f(b)
+        val out = Bitmap.createBitmap(b.width, b.height, Bitmap.Config.ARGB_8888); val step = maxOf(reach * 2, 8_000_000 / b.width).coerceAtLeast(64); var y = 0; val px = IntArray(b.width)
+        while (y < b.height) { val top = maxOf(0, y - reach); val end = minOf(b.height, y + step); val low = minOf(b.height, end + reach); val r = f(Bitmap.createBitmap(b, 0, top, b.width, low - top)); for (k in y until end) { r.getPixels(px, 0, b.width, 0, k - top, b.width, 1); out.setPixels(px, 0, b.width, 0, k, b.width, 1) }; r.recycle(); y = end }
+        return out }
+    private fun blurPart(b: Bitmap, radius: Float): Bitmap {
+        val r = radius.toInt(); if (r < 1) return b.copy(Bitmap.Config.ARGB_8888, false); val w = b.width; val h = b.height; val a = IntArray(w * h); b.getPixels(a, 0, w, 0, 0, w, h); val t = IntArray(w * h); val n = 2 * r + 1
         fun pass(src: IntArray, dst: IntArray, len: Int, lines: Int, step: Int, stride: Int) { for (l in 0 until lines) { val o = l * stride; var sa = 0; var sr = 0; var sg = 0; var sb = 0
             for (i in -r..r) { val p = src[o + i.coerceIn(0, len - 1) * step]; sa += p ushr 24; sr += (p shr 16) and 255; sg += (p shr 8) and 255; sb += p and 255 }
             for (i in 0 until len) { dst[o + i * step] = ((sa / n) shl 24) or ((sr / n) shl 16) or ((sg / n) shl 8) or (sb / n); val q = src[o + (i - r).coerceAtLeast(0) * step]; val p = src[o + (i + r + 1).coerceAtMost(len - 1) * step]; sa += (p ushr 24) - (q ushr 24); sr += ((p shr 16) and 255) - ((q shr 16) and 255); sg += ((p shr 8) and 255) - ((q shr 8) and 255); sb += (p and 255) - (q and 255) } } }
         repeat(2) { pass(a, t, w, h, 1, w); pass(t, a, h, w, w, 1) }
         return Bitmap.createBitmap(a, w, h, Bitmap.Config.ARGB_8888)
     }
-    fun sharpen(b: Bitmap, amount: Int): Bitmap {
-        if (amount <= 0) return b; val k = amount / 100f * 1.6f; val w = b.width; val h = b.height; val s = IntArray(w * h); b.getPixels(s, 0, w, 0, 0, w, h); val bl = IntArray(w * h); blur(b, maxOf(1f, w / 1400f)).getPixels(bl, 0, w, 0, 0, w, h)
+    fun sharpen(b: Bitmap, amount: Int): Bitmap = if (amount <= 0) b else bands(b, (maxOf(1f, b.width / 1400f)).toInt() * 2 + 2) { sharpenPart(it, amount) }
+    private fun sharpenPart(b: Bitmap, amount: Int): Bitmap {
+        val k = amount / 100f * 1.6f; val w = b.width; val h = b.height; val s = IntArray(w * h); b.getPixels(s, 0, w, 0, 0, w, h); val bl = IntArray(w * h); blurPart(b, maxOf(1f, w / 1400f)).getPixels(bl, 0, w, 0, 0, w, h)
         for (i in s.indices) { val p = s[i]; val q = bl[i]; fun ch(sh: Int): Int { val a = (p shr sh) and 255; return (a + (a - ((q shr sh) and 255)) * k).toInt().coerceIn(0, 255) }; s[i] = (p and -0x1000000) or (ch(16) shl 16) or (ch(8) shl 8) or ch(0) }
         return Bitmap.createBitmap(s, w, h, Bitmap.Config.ARGB_8888)
     }

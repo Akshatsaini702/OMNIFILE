@@ -58,12 +58,25 @@ class Outline(val title: String, val page: Int, val level: Int)
 
 object Pdf {
     fun init(c: Context) { Phone.app = c.applicationContext; PDFBoxResourceLoader.init(c.applicationContext) }
+    /** The password typed for the job running on this thread, so every tool can work on a protected PDF. */
+    internal val given = ThreadLocal<String?>()
+    /** Protected documents that are open, with the password that opened them, so saving can protect them again. */
+    private val opened = java.util.Collections.synchronizedMap(java.util.WeakHashMap<PDDocument, String>())
     /** Opens with a memory budget; larger files spill to disk. */
-    fun load(f: File, password: String? = null): PDDocument = try { PDDocument.load(f, password ?: "", MemoryUsageSetting.setupMixed(60_000_000L)) }
+    fun load(f: File, password: String? = null): PDDocument = try { val pw = password ?: given.get() ?: ""; val d = try { PDDocument.load(f, pw, MemoryUsageSetting.setupMixed(60_000_000L)) } catch (e: InvalidPasswordException) { if (password == null && pw.isNotEmpty()) PDDocument.load(f, "", MemoryUsageSetting.setupMixed(60_000_000L)) else throw e }; if (d.isEncrypted) opened[d] = if (d.currentAccessPermission.isOwnerPermission || pw.isNotEmpty()) pw else ""; d }
         catch (e: InvalidPasswordException) { throw NeedsPassword(if (password.isNullOrEmpty()) "This PDF needs a password" else "That password doesn't open this PDF.") }
         catch (e: java.io.IOException) { fail("This PDF is damaged. Try Repair in PDF tools.", e) }
-    fun <T> use(f: File, password: String? = null, b: (PDDocument) -> T): T = load(f, password).use(b)
-    fun save(d: PDDocument, out: File) { val t = File(out.parentFile, out.name + ".part"); d.save(t); if (out.exists()) out.delete(); if (!t.renameTo(out)) { t.copyTo(out, true); t.delete() } }
+    fun <T> use(f: File, password: String? = null, b: (PDDocument) -> T): T = load(f, password).use { d -> try { b(d) } finally { opened.remove(d); keep.remove(d)?.forEach { runCatching { it.close() } } } }
+    /** Writes the document. One that was protected is protected again with the same password and permissions, unless the person asked to unlock it. */
+    fun save(d: PDDocument, out: File, form: Boolean = false) { if (d.isEncrypted && !d.isAllSecurityToBeRemoved) opened[d]?.let { pw -> allow(d, form); relock(d, pw, AccessPermission(d.encryption.permissions), d.currentAccessPermission.isOwnerPermission) }
+        val t = File(out.parentFile, out.name + ".part"); try { d.save(t) } catch (e: Throwable) { t.delete(); throw e }; if (out.exists()) out.delete(); if (!t.renameTo(out)) { t.copyTo(out, true); t.delete() } }
+    private fun allow(d: PDDocument, form: Boolean) { val a = d.currentAccessPermission; if (!a.isOwnerPermission && !a.canModify() && !(form && a.canFillInForm())) fail("The owner of this PDF doesn't allow changes. The owner password is needed.") }
+    private fun relock(d: PDDocument, pw: String, ap: AccessPermission, owner: Boolean) { d.setEncryptionDictionary(com.tom_roush.pdfbox.pdmodel.encryption.PDEncryption()); d.protect(StandardProtectionPolicy(if (owner && pw.isNotEmpty()) pw else random(), pw, ap).apply { encryptionKeyLength = 256; isPreferAES = true }) }
+    private fun random(): String { val b = ByteArray(24); java.security.SecureRandom().nextBytes(b); return b.joinToString("") { "%02x".format(it) } }
+    /** Protects [src], an edited copy of [original], the way the original was. */
+    fun lockLike(src: File, original: File, password: String, out: File) { val (ap, owner) = use(original, password) { allow(it, false); AccessPermission(it.encryption.permissions) to it.currentAccessPermission.isOwnerPermission }; use(src) { d -> relock(d, password, ap, owner); save(d, out) } }
+    /** Whether a certificate signature would be broken by any change. */
+    fun signed(f: File, password: String? = null) = runCatching { use(f, password) { d -> d.signatureDictionaries.isNotEmpty() } }.getOrDefault(false)
 
     /** An unlocked copy, because Android's renderer can't take passwords. */
     fun unlocked(f: File, password: String, out: File): File { use(f, password) { d -> d.isAllSecurityToBeRemoved = true; save(d, out) }; return out }
@@ -100,15 +113,12 @@ object Pdf {
             if (from <= to) (from - 1 until to).toList() else (from - 1 downTo to - 1).toList()
         }
     }
-    /** A new PDF holding [pages] of [f], in that order. Repeats are allowed. */
-    fun arrange(f: File, pages: List<Int>, out: File, rotate: Map<Int, Int> = emptyMap()) = use(f) { src ->
-        if (pages.isEmpty()) fail("At least one page has to stay.")
-        PDDocument().use { d -> pages.forEachIndexed { k, i -> if (i < 0) { val b = if (d.numberOfPages > 0) d.getPage(d.numberOfPages - 1).mediaBox else PDRectangle.A4; d.addPage(PDPage(b)) } else { val p = d.importPage(src.getPage(i)); p.resources = src.getPage(i).resources; p.cropBox = src.getPage(i).cropBox; rotate[k]?.let { p.rotation = (src.getPage(i).rotation + it + 360) % 360 } } }
-            src.documentInformation?.let { d.documentInformation = it }; save(d, out) } }
+    /** The same PDF with only [pages], in that order. Repeats are allowed and -1 adds a blank page. Bookmarks, forms and links stay. */
+    fun arrange(f: File, pages: List<Int>, out: File, rotate: Map<Int, Int> = emptyMap()): String = use(f) { d -> if (pages.isEmpty()) fail("At least one page has to stay."); val n = PdfTree.arrange(d, pages, rotate); save(d, out); n }
     fun split(f: File, every: Int, ranges: String, dir: File, base: String, work: Work): Result = use(f) { src ->
         val n = src.numberOfPages; val groups = if (ranges.isNotBlank()) ranges.split(',').map { parseRange(it, n) } else (0 until n).chunked(every.coerceAtLeast(1))
         if (groups.size < 2 && ranges.isBlank()) fail("This PDF has only $n page${if (n == 1) "" else "s"}, so there is nothing to split.")
-        Result(groups.mapIndexed { i, g -> work.progress(i / groups.size.toFloat(), "Part ${i + 1} of ${groups.size}"); val o = Names.free(dir, "$base ${if (g.size == 1) "page ${g[0] + 1}" else "pages ${g.first() + 1}-${g.last() + 1}"}", "pdf"); arrange(f, g, o); o })
+        Result(groups.mapIndexed { i, g -> work.progress(i / groups.size.toFloat(), "Part ${i + 1} of ${groups.size}"); val o = Names.free(dir, "$base ${if (g.size == 1) "page ${g[0] + 1}" else "pages ${g.first() + 1}-${g.last() + 1}"}", "pdf"); arrange(f, g, o); o }, "Each part keeps its own bookmarks and form fields.")
     }
 
     // ----- look
@@ -165,18 +175,25 @@ if (header.isNotBlank()) c.drawText(s(header), w / 2, 28f, t); if (footer.isNotB
                     else -> {}
                 } }
             }
-            if (redacted.isNotEmpty()) { val t = work.temp("pdf"); save(d, t); val lt = work.temp("pdf"); try { burn(d, t, redacted, marks) } finally { t.delete(); lt.delete() } }
+            if (redacted.isNotEmpty()) { val t = work.temp("pdf"); if (d.isEncrypted) allow(d, false); d.isAllSecurityToBeRemoved = true; try { d.save(t); d.isAllSecurityToBeRemoved = false; burn(d, t, redacted, marks) } finally { t.delete() } }
             save(d, out)
         }
-        return if (redacted.isEmpty()) "" else "Redacted ${if (redacted.size == 1) "page ${redacted.first() + 1}" else "pages ${redacted.joinToString { "${it + 1}" }}"} became pictures, so the hidden words are gone for good."
+        if (redacted.isNotEmpty()) prove(out, redacted)
+        return if (redacted.isEmpty()) "" else "Redacted ${if (redacted.size == 1) "page ${redacted.first() + 1}" else "pages ${redacted.joinToString { "${it + 1}" }}"} became pictures, so the hidden words are gone for good. Author details, attachments, scripts and form fields on ${if (redacted.size == 1) "that page" else "those pages"} were removed too. The same words on other pages are not touched."
     }
     /** Replaces redacted pages with pictures of themselves. Nothing under the black boxes is left in the file. */
-    private fun burn(d: PDDocument, rendered: File, pages: Set<Int>, marks: List<Mark>) = render(rendered) { r -> pages.forEach { i ->
-        val b = pageBitmap(r, i, 200); val p = d.getPage(i); val g = Geo(p); val c = Canvas(b); c.scale(b.width / g.w, b.height / g.h); marks.filter { it.page == i && it.kind == Mark.Kind.REDACT }.forEach { draw(c, it) }
-        val img = JPEGFactory.createFromImage(d, b, .88f)
-        p.cosObject.removeItem(COSName.ANNOTS); p.cosObject.removeItem(COSName.CONTENTS); p.cosObject.removeItem(COSName.getPDFName("Thumb")); p.cosObject.removeItem(COSName.METADATA); p.resources = PDResources(); p.rotation = 0; p.mediaBox = PDRectangle(g.w, g.h); p.cropBox = PDRectangle(g.w, g.h)
-        PDPageContentStream(d, p, PDPageContentStream.AppendMode.OVERWRITE, true).use { it.drawImage(img, 0f, 0f, g.w, g.h) }; b.recycle() }
-        d.documentCatalog.cosObject.removeItem(COSName.getPDFName("StructTreeRoot")) }
+    private fun burn(d: PDDocument, rendered: File, pages: Set<Int>, marks: List<Mark>) { val boxes = marks.filter { it.kind == Mark.Kind.REDACT }.groupBy { it.page }
+        val leaving = PdfTree.leaving(d, pages) { i, r -> val g = Geo(d.getPage(i)); boxes[i].orEmpty().any { m -> val b = g.rect(m.x, m.y, m.w, m.h); r.lowerLeftX < b.upperRightX && r.upperRightX > b.lowerLeftX && r.lowerLeftY < b.upperRightY && r.upperRightY > b.lowerLeftY } }
+        val hidden = pages.flatMap { i -> runCatching { words(d, i) }.getOrDefault(emptyList()).filter { w -> boxes[i].orEmpty().any { m -> w.x < m.x + m.w && w.x + w.w > m.x && w.y < m.y + m.h && w.y + w.h > m.y } } }.map { it.text.trim { c -> !c.isLetterOrDigit() }.lowercase() }.filter { it.length > 4 || it.length > 2 && it.any { c -> c.isDigit() } }.toSet()
+        render(rendered) { r -> pages.forEach { i ->
+            val b = pageBitmap(r, i, 200); val p = d.getPage(i); val g = Geo(p); val c = Canvas(b); c.scale(b.width / g.w, b.height / g.h); boxes[i].orEmpty().forEach { draw(c, it) }
+            val img = JPEGFactory.createFromImage(d, b, .88f)
+            p.cosObject.removeItem(COSName.ANNOTS); p.cosObject.removeItem(COSName.CONTENTS); p.resources = PDResources(); p.rotation = 0; p.mediaBox = PDRectangle(g.w, g.h); p.cropBox = PDRectangle(g.w, g.h); listOf("BleedBox", "TrimBox", "ArtBox", "Group").forEach { p.cosObject.removeItem(COSName.getPDFName(it)) }
+            PDPageContentStream(d, p, PDPageContentStream.AppendMode.OVERWRITE, true).use { it.drawImage(img, 0f, 0f, g.w, g.h) }; b.recycle() } }
+        PdfTree.scrub(d, leaving, hidden) }
+    /** Opens the finished file and looks for anything a redaction should have removed. A file that fails is deleted, not handed over. */
+    private fun prove(f: File, pages: Set<Int>) { val ok = try { use(f) { d -> pages.none { i -> words(d, i).isNotEmpty() || d.getPage(i).annotations.isNotEmpty() } && d.documentCatalog.metadata == null && d.documentCatalog.names?.embeddedFiles == null && (d.documentInformation?.metadataKeys?.none { !d.documentInformation.getCustomMetadataValue(it).isNullOrBlank() } ?: true) } } catch (e: NeedsPassword) { true } catch (e: EngineException) { false }
+        if (!ok) { f.delete(); fail("The redacted file still held some of the hidden details, so it was thrown away. Your original is unchanged.") } }
 
     // ----- text
     private class Reader(val list: ArrayList<Word>) : PDFTextStripper() {
@@ -247,32 +264,18 @@ if (header.isNotBlank()) c.drawText(s(header), w / 2, 28f, t); if (footer.isNotB
     fun fields(d: PDDocument): List<FormField> { val f = d.documentCatalog.acroForm ?: return emptyList(); val pages = d.pages.toList()
         return f.fieldTree.filterIsInstance<PDTerminalField>().flatMap { t -> t.widgets.mapNotNull { w -> val i = pages.indexOfFirst { p -> p.cosObject === w.page?.cosObject || p.annotations.any { it.cosObject === w.cosObject } }; val r = w.rectangle ?: return@mapNotNull null; if (i < 0) return@mapNotNull null; val c = pages[i].cropBox
             FormField(t.fullyQualifiedName, when (t) { is PDCheckBox -> "check"; is PDRadioButton -> "radio"; is PDChoice -> "choice"; is PDTextField -> "text"; is PDSignatureField -> "signature"; else -> "other" }, runCatching { if (t is PDChoice) t.value.joinToString() else t.valueAsString }.getOrDefault(""), when (t) { is PDChoice -> t.optionsDisplayValues; is PDRadioButton -> t.onValues.toList(); else -> emptyList() }, i, r.lowerLeftX - c.lowerLeftX, c.upperRightY - r.upperRightY, r.width, r.height) } } }
-    fun fill(f: File, values: Map<String, String>, flatten: Boolean, out: File) = use(f) { d -> val a = d.documentCatalog.acroForm ?: fail("This PDF has no form fields."); values.forEach { (k, v) -> val t = a.getField(k) ?: return@forEach; try { if (t is PDCheckBox) { if (v == "true") t.check() else t.unCheck() } else t.setValue(v) } catch (e: Exception) { fail("\"$k\" can't hold that value: ${e.message?.take(100)}") } }; if (flatten) a.flatten(); save(d, out) }
+    fun fill(f: File, values: Map<String, String>, flatten: Boolean, out: File) = use(f) { d -> val a = d.documentCatalog.acroForm ?: fail("This PDF has no form fields."); values.forEach { (k, v) -> val t = a.getField(k) ?: return@forEach; try { if (t is PDCheckBox) { if (v == "true") t.check() else t.unCheck() } else t.setValue(v) } catch (e: Exception) { fail("\"$k\" can't hold that value: ${e.message?.take(100)}") } }; if (flatten) a.flatten(); save(d, out, true) }
     fun outline(d: PDDocument): List<Outline> { val o = ArrayList<Outline>(); fun walk(n: com.tom_roush.pdfbox.pdmodel.interactive.documentnavigation.outline.PDOutlineNode, l: Int) { var i = n.firstChild; while (i != null && o.size < 2000) { val p = runCatching { i!!.findDestinationPage(d)?.let { d.pages.indexOf(it) } }.getOrNull() ?: -1; o.add(Outline(i.title ?: "", p, l)); if (l < 6) walk(i, l + 1); i = i.nextSibling } }; d.documentCatalog.documentOutline?.let { walk(it, 0) }; return o }
 
     // ----- protection
-    fun protect(f: File, open: String, owner: String, print: Boolean, copy: Boolean, edit: Boolean, out: File) = use(f) { d -> if (open.isBlank() && owner.isBlank()) fail("Enter a password first."); val ap = AccessPermission().apply { setCanPrint(print); setCanExtractContent(copy); setCanModify(edit); setCanAssembleDocument(edit); setCanModifyAnnotations(edit) }; d.protect(StandardProtectionPolicy(owner.ifBlank { open + System.nanoTime().toString(36) }, open, ap).apply { encryptionKeyLength = 256; isPreferAES = true }); save(d, out) }
+    fun protect(f: File, open: String, owner: String, print: Boolean, copy: Boolean, edit: Boolean, out: File) = use(f) { d -> if (open.isBlank() && owner.isBlank()) fail("Enter a password first."); if (d.isEncrypted) allow(d, false); opened.remove(d); d.setEncryptionDictionary(com.tom_roush.pdfbox.pdmodel.encryption.PDEncryption()); val ap = AccessPermission().apply { setCanPrint(print); setCanExtractContent(copy); setCanModify(edit); setCanAssembleDocument(edit); setCanModifyAnnotations(edit) }; d.protect(StandardProtectionPolicy(owner.ifBlank { random() }, open, ap).apply { encryptionKeyLength = 256; isPreferAES = true }); save(d, out) }
     fun unlock(f: File, password: String, out: File) = use(f, password) { d -> if (!d.isEncrypted) fail("This PDF isn't protected."); if (!d.currentAccessPermission.isOwnerPermission && !d.currentAccessPermission.canModify()) fail("This password opens the PDF, but its owner doesn't allow changes. The owner password is needed to remove protection."); d.isAllSecurityToBeRemoved = true; save(d, out) }
     fun stripMetadata(f: File, out: File) = use(f) { d -> d.documentInformation = PDDocumentInformation(); d.documentCatalog.metadata = null; d.pages.forEach { it.cosObject.removeItem(COSName.METADATA); it.cosObject.removeItem(COSName.getPDFName("PieceInfo")) }; save(d, out) }
     fun setInfo(f: File, title: String, author: String, subject: String, keywords: String, out: File) = use(f) { d -> d.documentInformation = (d.documentInformation ?: PDDocumentInformation()).apply { this.title = title; this.author = author; this.subject = subject; this.keywords = keywords }; save(d, out) }
 
-    // ----- size
-    fun compress(f: File, dpi: Int, quality: Int, out: File, work: Work): String = use(f) { d ->
-        val done = HashMap<COSBase, PDImageXObject?>(); var n = 0; val pages = d.numberOfPages
-        fun visit(res: PDResources?, pw: Float, depth: Int) { if (res == null || depth > 4) return
-            for (name in res.xObjectNames.toList()) { work.check(); val o = runCatching { res.getXObject(name) }.getOrNull() ?: continue
-                if (o is PDFormXObject) { visit(o.resources, pw, depth + 1); continue }; if (o !is PDImageXObject) continue
-                val key = o.cosObject; if (key in done) { done[key]?.let { res.put(name, it) }; continue }; done[key] = null
-                val raw = key.length; if (raw < 12_000 || o.isStencil) continue; val target = (pw / 72f * dpi).toInt().coerceAtLeast(200); val k = minOf(1f, target / maxOf(o.width, 1).toFloat())
-                val b = runCatching { o.image }.getOrNull() ?: continue; val s = if (k < .9f) Bitmap.createScaledBitmap(b, (b.width * k).toInt().coerceAtLeast(1), (b.height * k).toInt().coerceAtLeast(1), true) else b
-                val alpha = o.softMask != null || Images.hasAlpha(s); val new = if (alpha) LosslessFactory.createFromImage(d, s) else JPEGFactory.createFromImage(d, s, quality / 100f)
-                if (new.cosObject.length < raw * .92) { done[key] = new; res.put(name, new); n++ } } }
-        d.pages.forEachIndexed { i, p -> work.progress(i / pages.toFloat() * .9f, "Page ${i + 1} of $pages"); visit(p.resources, p.cropBox.width, 0); p.cosObject.removeItem(COSName.getPDFName("Thumb")) }
-        work.progress(.95f, "Writing"); save(d, out); "$n picture${if (n == 1) "" else "s"} resampled to $dpi dpi at quality $quality"
-    }
-    fun compressTo(f: File, target: Long, out: File, work: Work): String { val steps = listOf(200 to 80, 150 to 72, 120 to 62, 96 to 52, 72 to 42, 56 to 32); steps.forEachIndexed { i, (d, q) -> val r = compress(f, d, q, out, work.slice(i / 6f, (i + 1) / 6f)); if (out.length() <= target) return r }; val s = out.length(); out.delete(); fail("The smallest this PDF gets is ${formatSize(s)}. The rest is text and fonts, which can't shrink without harm.") }
+    // ----- rebuild
     fun repair(f: File, out: File, work: Work): Result { work.progress(null, "Rebuilding")
-        val first = runCatching { PDDocument.load(f, "", MemoryUsageSetting.setupMixed(60_000_000L)).use { d -> if (d.numberOfPages == 0) error("empty"); save(d, out) }; render(out) { r -> for (i in 0 until r.pageCount) pageBitmap(r, i, 20).recycle() } }
+        val first = runCatching { PDDocument.load(f, "", MemoryUsageSetting.setupMixed(60_000_000L)).use { d -> if (d.isEncrypted) opened[d] = ""; if (d.numberOfPages == 0) error("empty"); save(d, out) }; render(out) { r -> for (i in 0 until r.pageCount) pageBitmap(r, i, 20).recycle() } }
         if (first.isSuccess) return Result(listOf(out), "The file's index was rebuilt and every page opens."); fail("This PDF is too damaged to rebuild.") }
     fun images(f: File, dir: File, base: String, work: Work): Result = use(f) { d -> val seen = HashSet<COSBase>(); val out = ArrayList<File>()
         fun visit(r: PDResources?, depth: Int) { if (r == null || depth > 4) return; r.xObjectNames.forEach { n -> val o = runCatching { r.getXObject(n) }.getOrNull(); if (o is PDFormXObject) visit(o.resources, depth + 1) else if (o is PDImageXObject && seen.add(o.cosObject) && o.width > 16 && o.height > 16) runCatching { o.image }.getOrNull()?.let { b -> val jpg = o.suffix == "jpg" && o.softMask == null; val t = Names.free(dir, "$base picture ${out.size + 1}", if (jpg) "jpg" else "png"); t.outputStream().use { s -> b.compress(if (jpg) Bitmap.CompressFormat.JPEG else Bitmap.CompressFormat.PNG, 95, s) }; out.add(t) } } }

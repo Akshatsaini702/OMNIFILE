@@ -31,9 +31,16 @@ object Xml {
         runCatching { setFeature("http://xml.org/sax/features/external-general-entities", false) }
     }
     fun parse(b: ByteArray): Document {
-        // Android's parser ignores the feature flags above, so document types are refused here too.
-        if (String(b, 0, minOf(b.size, 2000), Charsets.ISO_8859_1).contains("<!DOCTYPE")) fail("This document contains a definition OmniFile doesn't accept for safety.")
+        // Android's parser ignores the feature flags above, so document types are refused here too, however far down or encoded they are.
+        if (hasDoctype(b)) fail("This document contains a definition OmniFile doesn't accept for safety.")
         return factory.newDocumentBuilder().parse(ByteArrayInputStream(b))
+    }
+    /** Looks at everything before the first element. A start that never reaches one is refused as well. */
+    internal fun hasDoctype(b: ByteArray): Boolean {
+        val cs = when { b.size > 1 && b[0] == 0xFE.toByte() && b[1] == 0xFF.toByte() || b.size > 1 && b[0] == 0.toByte() -> Charsets.UTF_16BE; b.size > 1 && b[0] == 0xFF.toByte() && b[1] == 0xFE.toByte() || b.size > 1 && b[1] == 0.toByte() -> Charsets.UTF_16LE; else -> Charsets.ISO_8859_1 }
+        val s = String(b, 0, minOf(b.size, 400_000), cs); var i = 0
+        while (true) { val k = s.indexOf('<', i); if (k < 0 || k + 1 >= s.length) return b.size > 400_000
+            when { s.startsWith("<!--", k) -> { val e = s.indexOf("-->", k); if (e < 0) return true; i = e + 3 }; s[k + 1] == '?' -> { val e = s.indexOf("?>", k); if (e < 0) return true; i = e + 2 }; s[k + 1] == '!' -> return true; else -> return false } }
     }
     fun write(d: Document): ByteArray {
         val o = ByteArrayOutputStream()
@@ -62,6 +69,8 @@ fun Element.make(ns: String, q: String, vararg attrs: Pair<String, String>): Ele
     return e
 }
 fun Element.add(ns: String, q: String, vararg attrs: Pair<String, String>): Element = make(ns, q, *attrs).also { appendChild(it) }
+/** Reads at most [limit] bytes, counting what really comes out, because a zip entry can lie about its size. */
+fun java.io.InputStream.readCapped(limit: Long): ByteArray { val o = ByteArrayOutputStream(); val b = ByteArray(1 shl 16); var n = 0L; while (true) { val k = read(b); if (k < 0) break; n += k; if (n > limit) fail("This file unpacks to more than ${formatSize(limit)}, so OmniFile won't open it."); o.write(b, 0, k) }; return o.toByteArray() }
 fun Node.detach() { parentNode?.removeChild(this) }
 
 /** An Office file held as its parts. Parts that are never touched are written back byte for byte. */
@@ -118,25 +127,26 @@ class OpcPackage private constructor(private val parts: LinkedHashMap<String, By
     }
     fun freeName(prefix: String, suffix: String): String { var i = 1; while ("$prefix$i$suffix" in parts) i++; return "$prefix$i$suffix" }
 
-    fun save(out: File) {
+    fun save(out: File, level: Int = 6) {
         val tmp = File(out.parentFile, out.name + ".part")
-        ZipOutputStream(tmp.outputStream().buffered()).use { z ->
+        ZipOutputStream(tmp.outputStream().buffered()).use { z -> z.setLevel(level)
             parts.keys.sortedBy { if (it == "[Content_Types].xml") 0 else 1 }.forEach { n -> z.putNextEntry(ZipEntry(n)); z.write(bytes(n)!!); z.closeEntry() }
         }
         if (!tmp.renameTo(out)) { tmp.copyTo(out, true); tmp.delete() }
     }
 
     companion object {
-        private const val LIMIT = 400_000_000L
+        /** Small enough to hold in memory on this phone, whatever the file claims. Tests lower it. */
+        @JvmField var limit = minOf(400_000_000L, Runtime.getRuntime().maxMemory() * 6 / 10)
         fun open(f: File): OpcPackage {
             val m = LinkedHashMap<String, ByteArray>(); var total = 0L
             try {
                 ZipFile(f).use { z ->
                     for (e in z.entries()) {
                         if (e.isDirectory) continue
-                        total += maxOf(e.size, 0)
-                        if (total > LIMIT) fail("This document unpacks to more than ${formatSize(LIMIT)}, so OmniFile won't open it.")
-                        m[e.name.removePrefix("/")] = z.getInputStream(e).use { it.readBytes() }
+                        if (m.size >= 20_000) fail("This document has too many parts to be genuine, so OmniFile won't open it.")
+                        val b = z.getInputStream(e).use { it.readCapped(limit - total) }; total += b.size
+                        m[e.name.removePrefix("/")] = b
                     }
                 }
             } catch (e: java.util.zip.ZipException) {

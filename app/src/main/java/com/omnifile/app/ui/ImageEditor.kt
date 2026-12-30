@@ -148,7 +148,12 @@ private class ImageState(val vm: AppVm, val file: File) {
     val dirty get() = pic != first
     val cur get() = pic?.layers?.firstOrNull { it.id == sel }
     val target get() = cur?.takeIf { it.bmp != null } ?: pic?.layers?.first()
-    fun put(n: Pic, record: Boolean = true) { if (record) { pic?.let { undo.add(it) }; if (undo.size > 40) undo.removeAt(0); redo.clear() }; pic = n }
+    fun put(n: Pic, record: Boolean = true) { if (record) { pic?.let { undo.add(it) }; if (undo.size > 40) undo.removeAt(0); redo.clear(); while (undo.size > 1 && held() > 700_000_000L) undo.removeAt(0) }; pic = n }
+    /** Bytes of picture kept for undo. The same bitmap in several steps counts once. */
+    private fun held(): Long { val s = java.util.Collections.newSetFromMap(java.util.IdentityHashMap<Bitmap, Boolean>()); undo.forEach { p -> p.layers.forEach { l -> l.bmp?.let(s::add) } }; return s.sumOf { it.byteCount.toLong() } }
+    private val shown = java.util.WeakHashMap<Bitmap, Bitmap>()
+    /** What the screen can draw: very large pictures are shown through a smaller copy, and exported from the real one. */
+    fun view(b: Bitmap): Bitmap = if (b.byteCount < 64_000_000) b else shown.getOrPut(b) { val k = 3600f / maxOf(b.width, b.height); Bitmap.createScaledBitmap(b, (b.width * k).toInt().coerceAtLeast(1), (b.height * k).toInt().coerceAtLeast(1), true) }
     fun change(id: Long, record: Boolean = true, b: (Layer) -> Layer) { val p = pic ?: return; put(p.copy(layers = p.layers.map { if (it.id == id) b(it) else it }), record) }
     fun add(l: Layer) { put(pic!!.copy(layers = pic!!.layers + l)); sel = l.id; vm.haptics.select() }
     fun swap(i: Int, j: Int) { val p = pic!!; put(p.copy(layers = p.layers.toMutableList().apply { add(j, removeAt(i)) })); vm.haptics.snap() }
@@ -177,7 +182,8 @@ private class ImageState(val vm: AppVm, val file: File) {
 }
 
 @Composable fun ImageEditor(vm: AppVm, file: File, f: Format, onBack: () -> Unit) {
-    val o = omni; val scope = rememberCoroutineScope(); val s = remember(file) { ImageState(vm, file) }; val got by load(file) { Images.decode(file, f.id, 4096, Work(vm.files.work)) }
+    val o = omni; val scope = rememberCoroutineScope(); val s = remember(file) { ImageState(vm, file) }; val ctx = androidx.compose.ui.platform.LocalContext.current; var real by remember { mutableStateOf<Pair<Int, Int>?>(null) }
+    val got by load(file) { val z = Images.size(file, f.id); real = z; val m = android.app.ActivityManager.MemoryInfo().also { (ctx.getSystemService(android.content.Context.ACTIVITY_SERVICE) as android.app.ActivityManager).getMemoryInfo(it) }.totalMem; Images.decode(file, f.id, z?.let { Images.editSide(it.first, it.second, m) } ?: 0, Work(vm.files.work)) }
     var sheet by remember { mutableStateOf<String?>(null) }; var words by remember { mutableStateOf<Layer?>(null) }; var saving by remember { mutableStateOf(false) }
     LaunchedEffect(got) { got?.value?.let { b -> if (s.pic == null) { s.pic = Pic(b.width, b.height, listOf(Layer(1, "Photo", "base", b, ratio = b.height.toFloat() / b.width))); s.first = s.pic } } }
     val p = s.pic
@@ -205,7 +211,7 @@ private class ImageState(val vm: AppVm, val file: File) {
     })
     words?.let { l -> Prompt("Text", l.text, "Type here", if (l.id == 0L) "Add" else "Done", onNo = { words = null; if (l.id == 0L) s.tool = null }) { t -> words = null; if (l.id == 0L) { s.add(l.copy(id = System.nanoTime(), text = t)); s.tool = "text" } else s.change(l.id) { it.copy(text = t) } } }
     when (sheet) {
-        "export" -> ExportSheet(vm.files.canOverwrite(file) && f.id in setOf("jpg", "png", "webp", "bmp"), f.id, p!!.layers.size > 1, { sheet = null }) { to, q, over -> sheet = null; export(to, q, over) }
+        "export" -> ExportSheet(vm.files.canOverwrite(file) && f.id in setOf("jpg", "png", "webp", "bmp"), f.id, p!!.layers.size > 1, p.w to p.h, real?.takeIf { s.undo.none { u -> u.w != p.w || u.h != p.h } && it.first > p.w }, { sheet = null }) { to, q, over -> sheet = null; export(to, q, over) }
         "leave" -> Sheet("Export your changes?", { sheet = null }) { MenuRow("Export", Ic.check) { sheet = "export" }; MenuRow("Discard changes", Ic.trash, color = o.p.danger) { sheet = null; onBack() }; Spacer(Modifier.height(14.dp)) }
         "more" -> Sheet(null, { sheet = null }) { SwitchRow("Show the original", "Compare before and after", s.compare) { s.compare = it }; MenuRow("Read text in this picture", Ic.ocr) { sheet = null; vm.tool("ocr", listOf(file)) }; ShareRows(vm, file) { sheet = null }; MenuRow("Edit picture details", Ic.note) { sheet = "exif" }; MenuRow("Details", Ic.info) { sheet = "info" }; Spacer(Modifier.height(14.dp)) }
         "info" -> InfoSheet(file, file.name, vm) { sheet = null }
@@ -269,7 +275,7 @@ private class ImageState(val vm: AppVm, val file: File) {
             val n = drawContext.canvas.nativeCanvas; n.save(); n.translate(org.x, org.y); if (tool == "crop" && s.angle != 0f) { n.translate(iw / 2, ih / 2); n.rotate(s.angle); val k = straighten(iw, ih, s.angle); n.scale(k, k); n.translate(-iw / 2, -ih / 2) }
             n.saveLayer(0f, 0f, iw, ih, null); val live = dab; val id = live?.let { dabTarget(it, p) }
             val show = if (s.compare) s.first!! else if (live == null) p else if (id != null) p.copy(layers = p.layers.map { if (it.id == id) it.copy(dabs = it.dabs + live) else it }) else p.copy(layers = p.layers + Layer(0, "", "paint", dabs = listOf(live)))
-            drawPic(n, show, iw, ih) { l -> if (s.compare) l.bmp else s.small[l.id]?.takeIf { it.first === l.bmp || l.adj.slow }?.third ?: l.bmp }; n.restore(); n.restore()
+            drawPic(n, show, iw, ih) { l -> if (s.compare) l.bmp?.let(s::view) else s.small[l.id]?.takeIf { it.first === l.bmp || l.adj.slow }?.third ?: l.bmp?.let(s::view) }; n.restore(); n.restore()
         }
         fun px(v: Offset) = Offset(org.x + v.x * iw, org.y + v.y * ih)
         if (tool == "crop") {
@@ -349,10 +355,10 @@ private val ADJ = listOf("light" to "Light", "contrast" to "Contrast", "exposure
         }, Alignment.TopCenter) { Txt(show(value), Type.detail.copy(fontSize = 13.sp, lineHeight = 14.sp)) }
 }
 
-@Composable private fun ExportSheet(canOver: Boolean, own: String, layers: Boolean, onClose: () -> Unit, go: (String, Int, Boolean) -> Unit) { var to by remember { mutableStateOf(if (own in setOf("jpg", "png", "webp")) own else "jpg") }; var q by remember { mutableFloatStateOf(92f) }
+@Composable private fun ExportSheet(canOver: Boolean, own: String, layers: Boolean, size: Pair<Int, Int>, real: Pair<Int, Int>?, onClose: () -> Unit, go: (String, Int, Boolean) -> Unit) { var to by remember { mutableStateOf(if (own in setOf("jpg", "png", "webp")) own else "jpg") }; var q by remember { mutableFloatStateOf(92f) }
     Sheet("Export", onClose) { Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 18.dp), Arrangement.spacedBy(12.dp)) {
         Segments(listOf("jpg" to "JPG", "png" to "PNG", "webp" to "WebP", "tiff" to "TIFF"), to) { to = it }; if (to in setOf("jpg", "webp")) Column(Modifier.fillMaxWidth().panel(22.dp)) { SlideRow("Quality", q, 30f..100f, { "${it.toInt()}" }) { q = it } }
-        Txt(listOfNotNull(if (layers) "Layers are merged in the exported picture." else null, if (to == "jpg") "Transparent areas turn white." else null).joinToString(" ").ifEmpty { "Exports at full size." }, Type.detail.copy(fontSize = 14.sp), omni.p.ink2)
+        Txt(listOfNotNull(if (layers) "Layers are merged in the exported picture." else null, if (to == "jpg") "Transparent areas turn white." else null).let { listOf(if (real != null) "Exports at ${size.first} × ${size.second}. The original is ${real.first} × ${real.second}, which is more than this phone can edit at once." else "Exports at ${size.first} × ${size.second}, every pixel of it.") + it }.joinToString(" "), Type.detail.copy(fontSize = 14.sp), omni.p.ink2)
         Primary("Export a copy", Modifier.fillMaxWidth(), Ic.copy) { go(to, q.toInt(), false) }; if (canOver) Quiet("Replace the original", Modifier.fillMaxWidth(), Ic.check, height = 52.dp) { go(own, q.toInt(), true) } } } }
 
 @Composable private fun ExifSheet(vm: AppVm, file: File, f: Format, onClose: () -> Unit) { val t = listOf("ImageDescription" to "Description", "Artist" to "Artist", "Copyright" to "Copyright", "DateTimeOriginal" to "Date taken, like 2026:12:30 11:20:00"); val v = remember { mutableStateMapOf<String, String>().apply { runCatching { val e = androidx.exifinterface.media.ExifInterface(file); t.forEach { put(it.first, e.getAttribute(it.first) ?: "") } } } }

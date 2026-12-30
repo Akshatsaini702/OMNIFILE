@@ -5,6 +5,7 @@ import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
 import androidx.compose.foundation.gestures.*
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
@@ -23,6 +24,12 @@ import androidx.compose.ui.composed
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.CornerRadius
@@ -42,6 +49,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.layout.onSizeChanged
+import kotlinx.coroutines.launch
 import com.omnifile.app.design.*
 import com.omnifile.engine.Family
 import com.omnifile.engine.Format
@@ -50,7 +59,11 @@ import com.omnifile.engine.Format
 fun Modifier.press(enabled: Boolean = true, role: Role? = Role.Button, label: String? = null, onLong: (() -> Unit)? = null, onClick: () -> Unit): Modifier = composed {
     val src = remember { MutableInteractionSource() }; val down by src.collectIsPressedAsState(); val o = omni
     val k by animateFloatAsState(if (down && enabled) 1f else 0f, o.press(), label = "press")
-    graphicsLayer { scaleX = 1f - .035f * k; scaleY = 1f - .055f * k }.combinedClickable(src, null, enabled, onClickLabel = label, role = role, onLongClick = onLong, onClick = onClick)
+    val h = LocalHaptics.current; val over by src.collectIsHoveredAsState(); if (over) LaunchedEffect(Unit) { h.hover() }; val g by animateFloatAsState(if (over && enabled) 1f else 0f, o.press(), label = "hover"); var at by remember { mutableStateOf(Offset.Unspecified) }; LaunchedEffect(src) { src.interactions.collect { if (it is androidx.compose.foundation.interaction.PressInteraction.Press) at = it.pressPosition } }
+    // Every press answers. One that already played its own pattern is not answered twice.
+    graphicsLayer { scaleX = 1f - .035f * k + .012f * g; scaleY = 1f - .055f * k + .012f * g }.combinedClickable(src, null, enabled, onClickLabel = label, role = role, onLongClick = onLong, onClick = { onClick(); h.auto() })
+        // Light gathers under the finger and spreads as it is let go.
+        .drawWithContent { drawContent(); if (k > .02f && o.glass > .05f && at != Offset.Unspecified) { val r = (size.minDimension * .5f).coerceIn(18.dp.toPx(), 60.dp.toPx()); val c = Offset(at.x.coerceIn(minOf(r, size.width / 2), maxOf(size.width - r, size.width / 2)), at.y.coerceIn(minOf(r, size.height / 2), maxOf(size.height - r, size.height / 2))); drawCircle(Brush.radialGradient(listOf(Color.White.copy(alpha = (if (o.p.dark) .20f else .42f) * k.coerceIn(0f, 1f)), Color.Transparent), c, r), r, c) } }
 }
 
 @Composable fun Glyph(i: ImageVector, desc: String? = null, size: Dp = 22.dp, tint: Color = LocalContentColor.current, modifier: Modifier = Modifier) = Icon(i, desc, modifier.size(size), tint)
@@ -78,13 +91,13 @@ fun Modifier.press(enabled: Boolean = true, role: Role? = Role.Button, label: St
     Box(Modifier.size(52.dp, 32.dp).background(bg, RoundedCornerShape(50)).padding(3.dp)) { Box(Modifier.size(26.dp).graphicsLayer { translationX = x * 20.dp.toPx(); scaleX = 1f + .14f * (1f - kotlin.math.abs(2 * x - 1)) }.background(dot, CircleShapeX)) } }
 private val CircleShapeX = RoundedCornerShape(50)
 @Composable fun SwitchRow(title: String, note: String? = null, on: Boolean, enabled: Boolean = true, onChange: (Boolean) -> Unit) { val h = LocalHaptics.current
-    Row(Modifier.fillMaxWidth().heightIn(min = 58.dp).alpha(if (enabled) 1f else .45f).toggleable2(on, enabled) { h.select(Haptics.Group.NAV); onChange(it) }.padding(horizontal = 16.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f).padding(end = 14.dp)) { Txt(title); note?.let { Txt(it, Type.detail, omni.p.ink2) } }; Toggle(on, onChange) } }
+    Row(Modifier.fillMaxWidth().heightIn(min = 58.dp).alpha(if (enabled) 1f else .45f).toggleable2(on, enabled) { h.toggle(it); onChange(it) }.padding(horizontal = 16.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f).padding(end = 14.dp)) { Txt(title); note?.let { Txt(it, Type.detail, omni.p.ink2) } }; Toggle(on, onChange) } }
 private fun Modifier.toggleable2(on: Boolean, enabled: Boolean, f: (Boolean) -> Unit) = composed { val s = remember { MutableInteractionSource() }; toggleable(value = on, interactionSource = s, indication = null, enabled = enabled, role = Role.Switch, onValueChange = f) }
 
 /** Slider with an elastic thumb. Ticks the haptics at the ends and at whole steps when [steps] is set. */
 @Composable fun Slide(value: Float, range: ClosedFloatingPointRange<Float> = 0f..1f, modifier: Modifier = Modifier, steps: Int = 0, label: String = "", enabled: Boolean = true, onDone: () -> Unit = {}, onChange: (Float) -> Unit) {
-    val o = omni; val h = LocalHaptics.current; val span = range.endInclusive - range.start; val f = if (span == 0f) 0f else ((value - range.start) / span).coerceIn(0f, 1f); var held by remember { mutableStateOf(false) }; val grow by animateFloatAsState(if (held) 1f else 0f, o.press(), label = "thumb"); val change by rememberUpdatedState(onChange); val done by rememberUpdatedState(onDone); var last by remember { mutableIntStateOf(-1) }
-    fun set(x: Float, w: Float) { var v = (x / w).coerceIn(0f, 1f); if (steps > 0) v = Math.round(v * steps) / steps.toFloat(); val stop = if (steps > 0) Math.round(v * steps) else if (v == 0f) 0 else if (v == 1f) 1 else -1; if (stop != last && stop >= 0) h.snap(Haptics.Group.NAV); last = stop; change(range.start + v * span) }
+    val o = omni; val h = LocalHaptics.current; val span = range.endInclusive - range.start; val f = if (span == 0f) 0f else ((value - range.start) / span).coerceIn(0f, 1f); var held by remember { mutableStateOf(false) }; val grow by animateFloatAsState(if (held) 1f else 0f, o.press(), label = "thumb"); val change by rememberUpdatedState(onChange); val done by rememberUpdatedState(onDone); var last by remember { mutableIntStateOf(-1) }; var tenth by remember { mutableIntStateOf(-1) }
+    fun set(x: Float, w: Float) { var v = (x / w).coerceIn(0f, 1f); if (steps > 0) v = Math.round(v * steps) / steps.toFloat(); val stop = if (steps > 0) Math.round(v * steps) else if (v == 0f) 0 else if (v == 1f) 1 else -1; if (stop != last && stop >= 0) { if (v == 0f || v == 1f) h.limit() else h.step() } else if (steps == 0 && (v * 20).toInt() != tenth) h.step(); tenth = (v * 20).toInt(); last = stop; change(range.start + v * span) }
     Box(modifier.height(40.dp).fillMaxWidth().alpha(if (enabled) 1f else .4f).semantics { contentDescription = label; progressBarRangeInfo = ProgressBarRangeInfo(value, range, steps); setProgress { change(it.coerceIn(range)); done(); true } }
         .then(if (!enabled) Modifier else Modifier.pointerInput(range, steps) { awaitEachGesture { val d = awaitFirstDown(); held = true; val m = 13.dp.toPx(); var moved = false; val sx = d.position.x; try { val drag = awaitHorizontalTouchSlopOrCancellation(d.id) { c, _ -> c.consume(); moved = true; set(c.position.x - m, size.width - 2 * m) }; if (drag != null) horizontalDrag(drag.id) { it.consume(); set(it.position.x - m, size.width - 2 * m) } else if (!moved && currentEvent.changes.none { it.pressed }) set(sx - m, size.width - 2 * m) } finally { held = false; done() } } })
         .drawBehind { val m = 13.dp.toPx(); val w = size.width - 2 * m; val y = size.height / 2; val t = 5.dp.toPx(); drawRoundRect(o.p.edge.copy(alpha = maxOf(o.p.edge.alpha, .2f)), Offset(m, y - t / 2), Size(w, t), CornerRadius(t)); val z = if (range.start < 0) -range.start / span else 0f; drawRoundRect(o.p.accent, Offset(m + w * minOf(f, z), y - t / 2), Size(w * kotlin.math.abs(f - z), t), CornerRadius(t)); val r = 11.dp.toPx() + 3.dp.toPx() * grow; val c = Offset(m + w * f, y); drawCircle(Color.Black.copy(alpha = .22f), r + 1.5.dp.toPx(), c + Offset(0f, 1.5.dp.toPx())); drawCircle(Color.White, r, c); drawCircle(o.p.accent.copy(alpha = .28f * grow), r * .55f, c) })
@@ -104,10 +117,38 @@ private fun Modifier.toggleable2(on: Boolean, enabled: Boolean, f: (Boolean) -> 
         BasicTextField(value, onChange, Modifier.weight(1f).focusRequester(fr).semantics { contentDescription = hint }, textStyle = Type.body.copy(color = p.ink), cursorBrush = SolidColor(p.accent), singleLine = lines == 1, minLines = lines, visualTransformation = if (password) PasswordVisualTransformation() else VisualTransformation.None, keyboardOptions = KeyboardOptions(keyboardType = if (password) KeyboardType.Password else if (number) KeyboardType.Decimal else KeyboardType.Text, imeAction = if (lines > 1) ImeAction.Default else ImeAction.Done), keyboardActions = KeyboardActions { done() }) { inner -> Box(contentAlignment = Alignment.CenterStart) { if (value.isEmpty()) Txt(hint, color = p.ink2, lines = 1); inner() } }
         if (value.isNotEmpty() && lines == 1) Box(Modifier.size(32.dp).press { onChange("") }, Alignment.Center) { Glyph(Ic.close, "Clear", 17.dp, p.ink2) } } }
 
-/** Bottom sheet on a solid surface: long text and forms stay readable whatever the glass setting. */
-@Composable fun Sheet(title: String?, onClose: () -> Unit, full: Boolean = false, content: @Composable ColumnScope.() -> Unit) { val p = omni.p
-    ModalBottomSheet(onClose, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = p.solid, contentColor = p.ink, scrimColor = Color.Black.copy(alpha = .5f), shape = RoundedCornerShape(topStart = omni.radius(32), topEnd = omni.radius(32)), dragHandle = { Box(Modifier.padding(top = 10.dp, bottom = 8.dp).size(38.dp, 4.dp).background(p.ink2.copy(alpha = .45f), RoundedCornerShape(50))) }) {
-        Column(Modifier.fillMaxWidth().then(if (full) Modifier.fillMaxHeight(.92f) else Modifier).navigationBarsPadding().imePadding()) { title?.let { Txt(it, Type.section.copy(fontSize = 21.sp), modifier = Modifier.padding(start = 22.dp, end = 22.dp, top = 4.dp, bottom = 12.dp).semantics { heading() }) }; content() } } }
+/** The sheets that are open, drawn by the app's root over everything else. They share its window, which is what lets them bend the page beneath. */
+class SheetHost { internal val open = mutableStateListOf<Pane>(); val any get() = open.isNotEmpty() }
+internal class Pane { var title by mutableStateOf<String?>(null); var full by mutableStateOf(false); var close by mutableStateOf<() -> Unit>({}); var body by mutableStateOf<(@Composable ColumnScope.() -> Unit)?>(null); var leaving by mutableStateOf(false); var tall = 0 }
+val LocalSheets = staticCompositionLocalOf<SheetHost> { error("No sheet host") }
+
+/** A bottom sheet of thick liquid glass, used for menus, forms and questions alike. */
+@Composable fun Sheet(title: String?, onClose: () -> Unit, full: Boolean = false, content: @Composable ColumnScope.() -> Unit) { val host = LocalSheets.current; val h = LocalHaptics.current; val me = remember { Pane() }; val keys = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
+    SideEffect { me.title = title; me.full = full; me.close = onClose; me.body = content }
+    DisposableEffect(Unit) { keys?.hide(); host.open.add(me); h.sheet(true); onDispose { me.leaving = true; me.body = null } } }
+
+@Composable fun Sheets(host: SheetHost) = host.open.toList().forEach { p -> key(p) { PaneView(p, p === host.open.lastOrNull { !it.leaving }) { host.open.remove(p) } } }
+@Composable private fun PaneView(p: Pane, top: Boolean, gone: () -> Unit) { val o = omni; val h = LocalHaptics.current; val scope = rememberCoroutineScope(); val y = remember { Animatable(1f) }; var drag by remember { mutableFloatStateOf(0f) }; var past by remember { mutableStateOf(false) }; val dens = androidx.compose.ui.platform.LocalDensity.current; var tall by remember { mutableIntStateOf(0) }
+    LaunchedEffect(Unit) { y.animateTo(0f, o.open()) }
+    // Once its owner has moved on, only the empty pane slides away: its contents may no longer exist.
+    LaunchedEffect(p.leaving) { if (p.leaving) { h.sheet(false); y.animateTo(1f, tween(o.ms(170))); gone() } }
+    fun dismiss() { if (!p.leaving) p.close() }
+    fun move(d: Float) { drag = (drag + d).coerceAtLeast(0f); val now = drag > minOf(tall * .3f, with(dens) { 150.dp.toPx() }); if (now != past) { past = now; h.edge() } }
+    fun settle(v: Float) { if (past || v > 1800f) dismiss() else scope.launch { animate(drag, 0f, animationSpec = o.press()) { x, _ -> drag = x } }; past = false }
+    androidx.activity.compose.BackHandler(top) { dismiss() }
+    val scroll = remember { object : NestedScrollConnection {
+        override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset = if (drag > 0f && available.y < 0f) { val u = maxOf(available.y, -drag); move(u); Offset(0f, u) } else Offset.Zero
+        override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset = if (available.y > 0f && source == NestedScrollSource.UserInput) { move(available.y); Offset(0f, available.y) } else Offset.Zero
+        override suspend fun onPreFling(available: Velocity): Velocity = if (drag > 0f) { settle(available.y); available } else Velocity.Zero } }
+    val hold = rememberDraggableState { move(it) }
+    Box(Modifier.fillMaxSize()) {
+        Box(Modifier.fillMaxSize().drawBehind { drawRect(Color.Black.copy(alpha = (if (o.p.dark) .46f else .30f) * (1f - y.value).coerceIn(0f, 1f))) }.semantics { contentDescription = "Close"; onClick { dismiss(); true } }.pointerInput(Unit) { detectTapGestures { dismiss() } })
+        Box(Modifier.fillMaxSize().statusBarsPadding().imePadding(), Alignment.BottomCenter) {
+            Column(Modifier.offset { IntOffset(0, (y.value * (tall + 80) + drag).toInt()) }.navigationBarsPadding().padding(horizontal = 8.dp, vertical = 8.dp).widthIn(max = 620.dp).fillMaxWidth().then(if (p.full) Modifier.fillMaxHeight(.94f) else Modifier).onSizeChanged { if (!p.leaving) { tall = it.height; p.tall = it.height } }
+                .liquidGlass(o.radius(34), true).clip(RoundedCornerShape(o.radius(34))).pointerInput(Unit) { detectTapGestures { } }.semantics { paneTitle = p.title ?: "Menu"; isTraversalGroup = true }.nestedScroll(scroll)) {
+                val b = p.body; if (b == null) Spacer(Modifier.height(with(dens) { p.tall.toDp() })) else {
+                    Box(Modifier.fillMaxWidth().draggable(hold, Orientation.Vertical, onDragStopped = { settle(it) }).padding(top = 10.dp, bottom = 8.dp), Alignment.Center) { Box(Modifier.size(38.dp, 4.dp).background(o.p.ink2.copy(alpha = .55f), RoundedCornerShape(50))) }
+                    p.title?.let { Txt(it, Type.section.copy(fontSize = 21.sp), modifier = Modifier.fillMaxWidth().draggable(hold, Orientation.Vertical, onDragStopped = { settle(it) }).padding(start = 22.dp, end = 22.dp, top = 4.dp, bottom = 12.dp).semantics { heading() }) }; b() } } } } }
 @Composable fun MenuRow(text: String, icon: ImageVector, note: String? = null, color: Color = omni.p.ink, enabled: Boolean = true, onClick: () -> Unit) { val h = LocalHaptics.current; Row(Modifier.fillMaxWidth().heightIn(min = 54.dp).alpha(if (enabled) 1f else .45f).press(enabled) { h.tick(); onClick() }.padding(horizontal = 22.dp, vertical = 7.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) { Glyph(icon, tint = color); Column(Modifier.weight(1f)) { Txt(text, color = color); note?.let { Txt(it, Type.detail, omni.p.ink2) } } } }
 @Composable fun Ask(title: String, body: String, yes: String, danger: Boolean = false, onNo: () -> Unit, onYes: () -> Unit) = Sheet(title, onNo) { Txt(body, color = omni.p.ink2, modifier = Modifier.padding(horizontal = 22.dp)); Row(Modifier.padding(22.dp), Arrangement.spacedBy(12.dp)) { Quiet("Cancel", Modifier.weight(1f), height = 52.dp, onClick = onNo); if (danger) Quiet(yes, Modifier.weight(1f), color = omni.p.danger, height = 52.dp, onClick = onYes) else Primary(yes, Modifier.weight(1f), onClick = onYes) } }
 @Composable fun Prompt(title: String, start: String, hint: String, yes: String, password: Boolean = false, note: String? = null, onNo: () -> Unit, onYes: (String) -> Unit) { var v by remember { mutableStateOf(start) }; Sheet(title, onNo) { Column(Modifier.padding(horizontal = 22.dp).padding(bottom = 22.dp), Arrangement.spacedBy(14.dp)) { note?.let { Txt(it, color = omni.p.ink2) }; Field(v, { v = it }, hint, password = password, focus = true) { if (v.isNotBlank()) onYes(v) }; Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) { Quiet("Cancel", Modifier.weight(1f), height = 52.dp, onClick = onNo); Primary(yes, Modifier.weight(1f), enabled = v.isNotBlank()) { onYes(v) } } } } }

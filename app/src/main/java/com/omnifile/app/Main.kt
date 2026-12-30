@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -50,7 +51,9 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 @HiltAndroidApp class App : Application(), ImageLoaderFactory {
-    override fun onCreate() { super.onCreate(); Pdf.init(this); System.setProperty("java.io.tmpdir", cacheDir.path) }
+    @Inject lateinit var files: FileRepo
+    private val started = System.currentTimeMillis()
+    override fun onCreate() { super.onCreate(); CoroutineScope(SupervisorJob() + Dispatchers.IO).launch { runCatching { files.sweep(started) } }; Pdf.init(this); System.setProperty("java.io.tmpdir", cacheDir.path) }
     override fun newImageLoader() = ImageLoader.Builder(this).components { add(VideoFrameDecoder.Factory()); add(ThumbFetcher.Factory(this@App)) }.crossfade(160).build()
 }
 @Module @InstallIn(SingletonComponent::class) object AppModule { @Provides @Singleton fun haptics(@ApplicationContext c: android.content.Context) = Haptics(c) }
@@ -102,9 +105,12 @@ private val TABS = listOf("home", "files", "tools", "activity")
 private val SCREENS = TABS + "settings"
 @Composable private fun Root(vm: AppVm) {
     val nav = rememberNavController(); val o = omni
+    val sheets = remember { SheetHost() }; val under = rememberBackdrop()
+    LaunchedEffect(nav) { val trail = ArrayList<String>(); nav.currentBackStackEntryFlow.collect { e -> val i = trail.indexOf(e.id); if (i >= 0 && i < trail.lastIndex) { vm.haptics.back(); while (trail.size > i + 1) trail.removeAt(trail.lastIndex) } else if (i < 0) trail.add(e.id) } }
     LaunchedEffect(nav) { vm.go = { r -> if (r in TABS) nav.tab(r) else nav.navigate(r) { launchSingleTop = true } } }
-    SharedTransitionLayout { CompositionLocalProvider(LocalShared provides this) {
-        NavHost(nav, "home", Modifier.fillMaxSize(), enterTransition = { if (tabs(initialState.destination.route, targetState.destination.route)) fadeIn(tween(o.ms(220))) else fadeIn(tween(o.ms(260))) + slideInHorizontally(o.open()) { (it * .12f * o.motion).toInt() } }, exitTransition = { fadeOut(tween(o.ms(160))) }, popEnterTransition = { fadeIn(tween(o.ms(240))) }, popExitTransition = { fadeOut(tween(o.ms(180))) + slideOutHorizontally(o.open()) { (it * .12f * o.motion).toInt() } }) {
+    CompositionLocalProvider(LocalSheets provides sheets) {
+    SharedTransitionLayout(Modifier.backdropSource(under) { sheets.any || vm.busy != null || vm.toast != null }.then(if (sheets.any) Modifier.clearAndSetSemantics { } else Modifier)) { CompositionLocalProvider(LocalShared provides this) {
+        NavHost(nav, "home", Modifier.fillMaxSize(), enterTransition = { if (tabs(initialState.destination.route, targetState.destination.route)) fadeIn(tween(o.ms(220))) else fadeIn(tween(o.ms(260))) + slideInHorizontally(o.open()) { (it * .12f * o.motion).toInt() } + scaleIn(o.open(), 1f - .05f * o.motion) }, exitTransition = { fadeOut(tween(o.ms(160))) + scaleOut(o.open(), 1f - .03f * o.motion) }, popEnterTransition = { fadeIn(tween(o.ms(240))) + scaleIn(o.open(), 1f - .03f * o.motion) }, popExitTransition = { fadeOut(tween(o.ms(180))) + slideOutHorizontally(o.open()) { (it * .12f * o.motion).toInt() } + scaleOut(o.open(), 1f - .05f * o.motion) }) {
             @Composable fun Scoped(a: AnimatedVisibilityScope, c: @Composable () -> Unit) = CompositionLocalProvider(LocalAnim provides a, content = c)
             composable("home") { Scoped(this) { HomeScreen(vm) } }
             composable("files") { Scoped(this) { FilesScreen(vm, null) } }
@@ -116,9 +122,12 @@ private val SCREENS = TABS + "settings"
             composable("open/{path}", listOf(navArgument("path") { type = NavType.StringType })) { e -> Scoped(this) { OpenScreen(vm, File(e.arguments!!.getString("path")!!)) { nav.popBackStack() } } }
         }
     } }
-    vm.busy?.let { Box(Modifier.fillMaxSize(), Alignment.Center) { Box(Modifier.size(170.dp, 130.dp).liquidGlass(28.dp, 0f)) { Loading(it) } } }
+    CompositionLocalProvider(LocalBackdrop provides under) {
+    Sheets(sheets)
+    vm.busy?.let { Box(Modifier.fillMaxSize(), Alignment.Center) { Box(Modifier.size(170.dp, 130.dp).liquidGlass(28.dp, true)) { Loading(it) } } }
     vm.toast?.let { m -> LaunchedEffect(m) { delay(2600L + m.length * 35L); vm.toast = null } }
-    Box(Modifier.fillMaxSize().padding(horizontal = 20.dp).statusBarsPadding().padding(top = 10.dp), Alignment.TopCenter) { AnimatedVisibility(vm.toast != null, enter = slideInVertically(o.open()) { -it * 2 } + fadeIn(), exit = slideOutVertically { -it * 2 } + fadeOut()) { var last by remember { mutableStateOf("") }; vm.toast?.let { last = it }; Box(Modifier.widthIn(max = 520.dp).liquidGlass(24.dp, 0f).press { vm.toast = null }.padding(horizontal = 20.dp, vertical = 14.dp)) { Txt(last, Type.name.copy(fontSize = androidx.compose.ui.unit.TextUnit(15f, androidx.compose.ui.unit.TextUnitType.Sp))) } } }
+    Box(Modifier.fillMaxSize().padding(horizontal = 20.dp).statusBarsPadding().padding(top = 10.dp), Alignment.TopCenter) { AnimatedVisibility(vm.toast != null, enter = slideInVertically(o.open()) { -it * 2 } + fadeIn(), exit = slideOutVertically { -it * 2 } + fadeOut()) { var last by remember { mutableStateOf("") }; vm.toast?.let { last = it }; Box(Modifier.widthIn(max = 520.dp).liquidGlass(24.dp, true).press { vm.toast = null }.padding(horizontal = 20.dp, vertical = 14.dp)) { Txt(last, Type.name.copy(fontSize = androidx.compose.ui.unit.TextUnit(15f, androidx.compose.ui.unit.TextUnitType.Sp))) } } }
+    } }
 }
 private fun tabs(a: String?, b: String?) = a in TABS && b in TABS
 private fun NavHostController.tab(r: String) = if (r == "home") popBackStack("home", false) else navigate(r) { popUpTo("home") { saveState = true }; launchSingleTop = true; restoreState = true }

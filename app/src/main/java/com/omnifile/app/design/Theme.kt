@@ -69,6 +69,7 @@ fun Prefs.palette(systemDark: Boolean): Palette {
     var p = Themes.firstOrNull { it.id == id } ?: Themes[0]
     accent?.let { a -> val c = Color(a); p = p.copy(accent = c, onAccent = if (c.luminance() > .36f) Color(0xFF101317) else Color.White) }
     background?.let { b -> val c = Color(b); p = p.copy(bg = c, glows = if (c.luminance() > .5f == !p.dark) listOf(Glow(.88f, -.08f, 1.1f, .55f, lerp(c, p.accent, .28f), .72f)) else p.glows) }
+    if (glow < .995f) p = p.copy(glows = p.glows.map { it.copy(color = it.color.copy(alpha = it.color.alpha * glow.coerceIn(0f, 1f))) })
     return p
 }
 
@@ -76,13 +77,18 @@ fun Prefs.palette(systemDark: Boolean): Palette {
     val ctx = LocalContext.current; val target = prefs.palette(isSystemInDarkTheme())
     val system = remember { Settings.Global.getFloat(ctx.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) }
     val motion = if (prefs.followSystemMotion && system == 0f) 0f else prefs.motion
-    val low = remember { (ctx.getSystemService(android.content.Context.ACTIVITY_SERVICE) as android.app.ActivityManager).let { it.isLowRamDevice || it.memoryClass < 192 } }
+    val weak = remember { (ctx.getSystemService(android.content.Context.ACTIVITY_SERVICE) as android.app.ActivityManager).let { it.isLowRamDevice || it.memoryClass < 192 } }
+    // Battery saver turns the live glass off until it ends.
+    val power = remember { ctx.getSystemService(android.content.Context.POWER_SERVICE) as android.os.PowerManager }; var saving by remember { mutableStateOf(power.isPowerSaveMode) }
+    DisposableEffect(Unit) { val r = object : android.content.BroadcastReceiver() { override fun onReceive(c: android.content.Context?, i: android.content.Intent?) { saving = power.isPowerSaveMode } }; ctx.registerReceiver(r, android.content.IntentFilter(android.os.PowerManager.ACTION_POWER_SAVE_MODE_CHANGED)); onDispose { ctx.unregisterReceiver(r) } }
+    val low = weak || saving
     val spec = tween<Color>(if (motion < .05f) 0 else 420)
     @Composable fun a(c: Color) = animateColorAsState(c, spec, label = "theme").value
     val p = target.copy(bg = a(target.bg), ink = a(target.ink), ink2 = a(target.ink2), panel = a(target.panel), tint = a(target.tint), edge = a(target.edge), solid = a(target.solid), accent = a(target.accent), onAccent = a(target.onAccent))
     val m = if (p.dark) darkColorScheme(primary = p.accent, onPrimary = p.onAccent, background = p.bg, onBackground = p.ink, surface = p.solid, onSurface = p.ink, onSurfaceVariant = p.ink2, error = p.danger, outline = p.edge, surfaceContainerHigh = p.solid, surfaceContainerHighest = p.solid, surfaceContainer = p.solid, secondaryContainer = p.accent, onSecondaryContainer = p.onAccent)
     else lightColorScheme(primary = p.accent, onPrimary = p.onAccent, background = p.bg, onBackground = p.ink, surface = p.solid, onSurface = p.ink, onSurfaceVariant = p.ink2, error = p.danger, outline = p.edge, surfaceContainerHigh = p.solid, surfaceContainerHighest = p.solid, surfaceContainer = p.solid, secondaryContainer = p.accent, onSecondaryContainer = p.onAccent)
-    CompositionLocalProvider(LocalOmni provides Omni(p, prefs, motion, low)) {
+    val light = rememberLight(prefs.tilt && prefs.liquid && prefs.glass > .02f && motion > .05f && !low)
+    CompositionLocalProvider(LocalOmni provides Omni(p, prefs, motion, low), LocalLight provides light) {
         MaterialTheme(m) { CompositionLocalProvider(LocalContentColor provides p.ink, LocalTextStyle provides Type.body, content = content) }
     }
 }

@@ -68,11 +68,13 @@ class ThumbFetcher(private val k: ThumbKey, private val o: Options, private val 
 /** Finds out what a file really is and hands it to the workspace made for it. */
 @Composable fun OpenScreen(vm: AppVm, file: File, onBack: () -> Unit) {
     var d by remember(file) { mutableStateOf<Detection?>(null) }; var err by remember { mutableStateOf<String?>(null) }; var working by remember(file) { mutableStateOf(file) }; var pw by remember { mutableStateOf<String?>(null) }; var askPw by remember { mutableStateOf(false) }; var ready by remember { mutableStateOf(false) }
-    LaunchedEffect(file, pw) { try { withContext(Dispatchers.IO) { if (!file.isFile) fail("This file was moved or deleted."); val x = Detector.detect(file); if (x.format.id == "pdf" || x.format.id == "ai") { if (pw != null) working = Pdf.unlocked(file, pw!!, File(vm.files.work.apply { mkdirs() }, "open_${file.name}")) else if (Pdf.isLocked(file)) throw NeedsPassword() }; if (x.format.view != Support.NONE) vm.files.opened(file, file.name, x.format); d = x; ready = true; askPw = false } } catch (e: NeedsPassword) { if (pw != null) vm.toast = e.message; askPw = true } catch (e: CancellationException) { throw e } catch (e: Throwable) { err = e.message ?: "This file couldn't be opened." } }
+    LaunchedEffect(file, pw) { try { withContext(Dispatchers.IO) { if (!file.isFile) fail("This file was moved or deleted."); val x = Detector.detect(file); if (x.format.id == "pdf" || x.format.id == "ai") { if (pw != null) working = Pdf.unlocked(file, pw!!, File(vm.files.work.apply { mkdirs() }, "open_${System.nanoTime()}.pdf")) else if (Pdf.isLocked(file)) throw NeedsPassword() }; if (x.format.view != Support.NONE) vm.files.opened(file, file.name, x.format); d = x; ready = true; askPw = false } } catch (e: NeedsPassword) { if (pw != null) vm.toast = e.message; askPw = true } catch (e: CancellationException) { throw e } catch (e: Throwable) { err = e.message ?: "This file couldn't be opened." } }
+    // The readable copy of a protected PDF lives only as long as this screen.
+    DisposableEffect(working) { val w = working; onDispose { if (w != file) w.delete() } }
     val f = d?.format
     Box(Modifier.fillMaxSize().shared(file.path)) { if (err != null) Table(under = { Broken(err!!, Modifier.align(Alignment.Center), "Go back", onBack) }) else if (!ready || f == null) Table(under = { Loading() }) else {
         val m = d!!.mismatch; LaunchedEffect(f) { if (m && f.id != "bin") vm.toast = "This file is named ${file.extension.uppercase().ifEmpty { "without a type" }}, but it's really ${f.name}." }
-        when { f.id == "pdf" || f.id == "ai" -> PdfScreen(vm, file, working, onBack)
+        when { f.id == "pdf" || f.id == "ai" -> PdfScreen(vm, file, working, pw, onBack)
             f.id in setOf("docx", "docm", "dotx") -> WordScreen(vm, file, onBack)
             f.id in setOf("xlsx", "xlsm", "xls", "csv", "tsv", "ods") -> SheetScreen(vm, file, f, onBack)
             f.id in setOf("pptx", "pptm") -> SlideScreen(vm, file, onBack)

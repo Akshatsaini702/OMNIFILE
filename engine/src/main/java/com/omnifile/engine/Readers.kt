@@ -40,7 +40,7 @@ object Readers {
 
     class Book(val title: String, val author: String, val chapters: List<Pair<String, String>>)
     /** EPUB chapters as zip paths, in reading order. */
-    fun epub(f: File): Book = ZipFile(f).use { z -> fun x(p: String) = z.getEntry(p)?.let { e -> z.getInputStream(e).use { it.readBytes() } }?.let { b -> Xml.parse(String(b, Charsets.UTF_8).replace(Regex("<!DOCTYPE[^>\\[]*(\\[[^\\]]*])?[^>]*>"), "").toByteArray()).documentElement }
+    fun epub(f: File): Book = ZipFile(f).use { z -> fun x(p: String) = z.getEntry(p)?.let { e -> z.getInputStream(e).use { it.readCapped(60_000_000) } }?.let { b -> Xml.parse(String(b, Charsets.UTF_8).replace(Regex("<!DOCTYPE[^>\\[]*(\\[[^\\]]*])?[^>]*>"), "").toByteArray()).documentElement }
         val opf = x("META-INF/container.xml")?.deep("rootfile")?.firstOrNull()?.att("full-path") ?: fail("This book is damaged."); val r = x(opf) ?: fail("This book is damaged."); val dir = opf.substringBeforeLast('/', "").let { if (it.isEmpty()) "" else "$it/" }
         val items = r.deep("item").associate { it.att("id") to it }; fun res(h: String) = java.net.URLDecoder.decode(h.substringBefore('#'), "UTF-8").let { rel -> val s = ArrayDeque((dir + rel).split('/')); val o = ArrayDeque<String>(); s.forEach { if (it == "..") o.removeLastOrNull() else if (it != ".") o.addLast(it) }; o.joinToString("/") }
         val spine = r.deep("itemref").mapNotNull { items[it.att("idref")]?.att("href") }.map(::res); val names = HashMap<String, String>()

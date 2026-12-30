@@ -82,6 +82,10 @@ data class Usage(val total: Long, val used: Long, val by: Map<Family, Long>)
     suspend fun delete(items: List<File>) = withContext(Dispatchers.IO) { items.forEach { if (!it.deleteRecursively()) fail("\"${it.name}\" couldn't be deleted."); recents.delete(it.path) }; scan(items) }
     suspend fun folder(at: File, name: String) = withContext(Dispatchers.IO) { val d = File(at, Names.clean(name)); if (d.exists()) fail("There is already a \"${d.name}\" here."); if (!d.mkdir()) fail("A folder can't be made here."); d }
     suspend fun cacheSize() = withContext(Dispatchers.IO) { (listOf(inbox, c.cacheDir).sumOf { d -> d.walk().filter { it.isFile }.sumOf { it.length() } }) }
+    /** Clears what a crash or a closed app left behind: decrypted copies, unpacked files, half-finished work. Only things older than this start of the app are touched. */
+    suspend fun sweep(started: Long) = withContext(Dispatchers.IO) { work.listFiles()?.forEach { if (it.lastModified() < started) it.deleteRecursively() }; c.cacheDir.listFiles()?.forEach { if (it.isFile && it.lastModified() < started) it.delete() }
+        // Private copies of files from other apps stay only while they are in the recent list.
+        val known = recents.paths().toSet(); inbox.listFiles()?.forEach { d -> if (d.lastModified() < started - 86_400_000L && d.walk().none { it.path in known }) d.deleteRecursively() } }
     suspend fun clearCache() = withContext(Dispatchers.IO) { inbox.deleteRecursively(); c.cacheDir.listFiles()?.forEach { it.deleteRecursively() } }
 
     /** Saves edited work next to the original when possible, otherwise to Download/OmniFile. Writes aside first, so a failure can't harm the original. */
