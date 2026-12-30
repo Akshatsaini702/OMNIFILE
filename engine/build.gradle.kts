@@ -36,6 +36,7 @@ dependencies {
     api(libs.mlkit.text)
     api(libs.mlkit.text.hi)
     api(libs.ffmpeg)
+    implementation(libs.media3.transformer)
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit); androidTestImplementation(libs.androidx.runner)
     testImplementation("org.json:json:20240303")

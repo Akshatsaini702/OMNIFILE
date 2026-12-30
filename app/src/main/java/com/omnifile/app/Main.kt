@@ -121,4 +121,4 @@ private val SCREENS = TABS + "settings"
     Box(Modifier.fillMaxSize().padding(horizontal = 20.dp).statusBarsPadding().padding(top = 10.dp), Alignment.TopCenter) { AnimatedVisibility(vm.toast != null, enter = slideInVertically(o.open()) { -it * 2 } + fadeIn(), exit = slideOutVertically { -it * 2 } + fadeOut()) { var last by remember { mutableStateOf("") }; vm.toast?.let { last = it }; Box(Modifier.widthIn(max = 520.dp).liquidGlass(24.dp, 0f).press { vm.toast = null }.padding(horizontal = 20.dp, vertical = 14.dp)) { Txt(last, Type.name.copy(fontSize = androidx.compose.ui.unit.TextUnit(15f, androidx.compose.ui.unit.TextUnitType.Sp))) } } }
 }
 private fun tabs(a: String?, b: String?) = a in TABS && b in TABS
-private fun NavHostController.tab(r: String) = navigate(r) { popUpTo("home") { saveState = true }; launchSingleTop = true; restoreState = true }
+private fun NavHostController.tab(r: String) = if (r == "home") popBackStack("home", false) else navigate(r) { popUpTo("home") { saveState = true }; launchSingleTop = true; restoreState = true }

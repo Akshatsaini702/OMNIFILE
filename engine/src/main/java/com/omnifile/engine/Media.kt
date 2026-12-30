@@ -48,10 +48,18 @@ object Media {
 
     private fun withVideo(pre: List<String>, kbps: Int, post: List<String>, out: File, secs: Double, work: Work, label: String): String {
         val vp = out.extension == "webm"
-        val tries = if (vp) listOf("VP9" to listOf("-c:v", "libvpx-vp9", "-b:v", "${kbps * 7 / 10}k", "-deadline", "realtime", "-cpu-used", "8", "-row-mt", "1", "-pix_fmt", "yuv420p")) else if (out.extension in setOf("mpg")) listOf("MPEG-2" to listOf("-c:v", "mpeg2video", "-b:v", "${kbps * 2}k")) else if (out.extension == "wmv") listOf("WMV 8" to listOf("-c:v", "wmv2", "-b:v", "${kbps * 2}k")) else if (out.extension == "ogv") listOf("Theora" to listOf("-c:v", "libtheora", "-b:v", "${kbps}k")) else listOf("H.264, hardware" to h264(kbps), "MPEG-4, software" to mpeg4(kbps))
+        val tries = if (vp) listOf("VP9" to listOf("-c:v", "libvpx-vp9", "-b:v", "${kbps * 7 / 10}k", "-deadline", "realtime", "-cpu-used", "8", "-row-mt", "1", "-pix_fmt", "yuv420p")) else if (out.extension in setOf("mpg")) listOf("MPEG-2" to listOf("-c:v", "mpeg2video", "-b:v", "${kbps * 2}k")) else if (out.extension == "wmv") listOf("WMV 8" to listOf("-c:v", "wmv2", "-b:v", "${kbps * 2}k")) else if (out.extension == "ogv") listOf("Theora" to listOf("-c:v", "libtheora", "-b:v", "${kbps}k")) else if (out.extension == "avi") listOf("MPEG-4, software" to mpeg4(kbps)) else (if (Phone.direct) listOf("H.264, hardware" to h264(kbps)) else emptyList()) + listOf("H.264" to emptyList(), "MPEG-4, software" to mpeg4(kbps))
         var err: Throwable? = null
-        for ((name, enc) in tries) try { out.delete(); Ffmpeg.run(pre + enc + post + out.path, secs, work, label); if (out.length() > 0 && Ffmpeg.probe(out)?.hasVideo == true) return name } catch (e: EngineException) { android.util.Log.w("route", "$name failed: ${e.cause?.message}"); err = e }
+        for ((name, enc) in tries) try { out.delete(); if (enc.isEmpty()) { twoStep(pre, kbps, post, out, secs, work, label); return name }; Ffmpeg.run(pre + enc + post + out.path, secs, work, label); if (out.length() > 0 && Ffmpeg.probe(out)?.hasVideo == true) return name; if (name == "H.264, hardware") Phone.direct = false } catch (e: EngineException) { android.util.Log.w("route", "$name failed: ${e.cause?.message}"); err = e }
         throw err ?: EngineException("The video couldn't be encoded on this phone.")
+    }
+    /** FFmpeg does the editing into a near-lossless file, then Android's own encoder makes the H.264. Used where FFmpeg can't drive the phone's encoder. */
+    private fun twoStep(pre: List<String>, kbps: Int, post: List<String>, out: File, secs: Double, work: Work, label: String) {
+        val mid = work.temp("mp4"); val made = work.temp("mp4")
+        try { Ffmpeg.run(pre + listOf("-c:v", "mpeg4", "-q:v", "2", "-pix_fmt", "yuv420p") + post + mid.path, secs, work.slice(0f, .5f), label); Phone.toH264(mid, made, kbps, work.slice(.5f, 1f), label)
+            if (Ffmpeg.probe(made)?.videoCodec != "h264") fail("The phone's encoder didn't produce a video.")
+            if (out.extension == "mp4") { made.copyTo(out, true) } else Ffmpeg.run(listOf("-y", "-i", made.path, "-map", "0", "-c", "copy", out.path), secs, work, label)
+        } finally { mid.delete(); made.delete() }
     }
     private fun audioFor(ext: String, kbps: Int): List<String> = when (ext) {
         "mp3" -> listOf("-c:a", "libmp3lame", "-b:a", "${kbps}k"); "wav" -> listOf("-c:a", "pcm_s16le"); "aiff" -> listOf("-c:a", "pcm_s16be", "-f", "aiff"); "flac" -> listOf("-c:a", "flac"); "ogg", "ogv" -> listOf("-c:a", "libvorbis", "-q:a", "${when { kbps < 80 -> 1; kbps < 120 -> 3; kbps < 170 -> 4; kbps < 224 -> 6; kbps < 300 -> 8; else -> 9 }}")

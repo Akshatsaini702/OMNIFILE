@@ -57,7 +57,7 @@ class FormField(val name: String, val type: String, val value: String, val optio
 class Outline(val title: String, val page: Int, val level: Int)
 
 object Pdf {
-    fun init(c: Context) { PDFBoxResourceLoader.init(c.applicationContext) }
+    fun init(c: Context) { Phone.app = c.applicationContext; PDFBoxResourceLoader.init(c.applicationContext) }
     /** Opens with a memory budget; larger files spill to disk. */
     fun load(f: File, password: String? = null): PDDocument = try { PDDocument.load(f, password ?: "", MemoryUsageSetting.setupMixed(60_000_000L)) }
         catch (e: InvalidPasswordException) { throw NeedsPassword(if (password.isNullOrEmpty()) "This PDF needs a password" else "That password doesn't open this PDF.") }
