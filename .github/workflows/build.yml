@@ -53,7 +53,12 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
           which convert || sudo apt-get install -yq imagemagick
+      - name: Screens, on an emulator the script manages itself
+        if: matrix.part == 'ui'
+        timeout-minutes: 48
+        run: ./scripts/ui-tests.sh
       - uses: reactivecircus/android-emulator-runner@v2
+        if: matrix.part == 'engine'
         timeout-minutes: 42
         with:
           api-level: 34
