@@ -21,7 +21,13 @@ class AppTest {
     private fun shot(n: String) { sh("screencap -p $shots/${n.replace(' ', '_')}.png") }
     private fun note(n: String, t: String) { File(inst.targetContext.getExternalFilesDir(null), n).writeText(t); android.util.Log.i("TestRunner", "$n: " + t.replace('\n', ' ')) }
     /** Android keeps a copy of the screen's text for tests, and that copy can go stale. This asks the app again and logs when the copy was wrong. */
-    private fun find(t: String): UiObject2? { fun look() = runCatching { d.findObject(By.text(t)) ?: d.findObject(By.desc(t)) }.getOrNull(); return look() ?: run { if (android.os.Build.VERSION.SDK_INT >= 34) inst.uiAutomation.clearCache(); look()?.also { android.util.Log.i("TestRunner", "stale copy: $t was there after asking the app again") } } }
+    private fun look(t: String): UiObject2? = runCatching { d.findObject(By.text(t)) ?: d.findObject(By.desc(t)) }.getOrNull()
+    private fun find(t: String): UiObject2? {
+        look(t)?.let { return it }
+        if (android.os.Build.VERSION.SDK_INT >= 34) inst.uiAutomation.clearCache()
+        val again = look(t); if (again != null) android.util.Log.i("TestRunner", "stale copy: $t was there after asking the app again")
+        return again
+    }
     private fun nap(ms: Long) = Thread.sleep(ms)
     private fun alive(what: String) { val c = sh("logcat -b crash -d"); assertFalse("$what crashed:\n" + c.take(3500), pkg in c); if (d.hasObject(By.textContains("isn't responding"))) { shot("anr_${what.take(20)}"); d.findObject(By.text("Wait"))?.click() } }
     private fun seen() = runCatching { d.findObjects(By.pkg(pkg)).mapNotNull { o -> runCatching { (o.text ?: o.contentDescription)?.let { "$it ${o.visibleBounds.toShortString()}" } }.getOrNull() }.joinToString("; ").take(3000) }.getOrDefault("?")
