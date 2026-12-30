@@ -192,7 +192,7 @@ if (header.isNotBlank()) c.drawText(s(header), w / 2, 28f, t); if (footer.isNotB
             PDPageContentStream(d, p, PDPageContentStream.AppendMode.OVERWRITE, true).use { it.drawImage(img, 0f, 0f, g.w, g.h) }; b.recycle() } }
         PdfTree.scrub(d, leaving, hidden) }
     /** Opens the finished file and looks for anything a redaction should have removed. A file that fails is deleted, not handed over. */
-    private fun prove(f: File, pages: Set<Int>) { val ok = try { use(f) { d -> pages.none { i -> words(d, i).isNotEmpty() || d.getPage(i).annotations.isNotEmpty() } && d.documentCatalog.metadata == null && d.documentCatalog.names?.embeddedFiles == null && (d.documentInformation?.metadataKeys?.none { !d.documentInformation.getCustomMetadataValue(it).isNullOrBlank() } ?: true) } } catch (e: NeedsPassword) { true } catch (e: EngineException) { false }
+    private fun prove(f: File, pages: Set<Int>) { val ok = try { use(f) { d -> pages.none { i -> words(d, i).isNotEmpty() || d.getPage(i).annotations.isNotEmpty() } && d.documentCatalog.metadata == null && d.documentCatalog.names?.embeddedFiles == null && (d.documentInformation?.metadataKeys?.none { !d.documentInformation.getCustomMetadataValue(it).isNullOrBlank() } ?: true) } } catch (e: NeedsPassword) { false } catch (e: EngineException) { false }
         if (!ok) { f.delete(); fail("The redacted file still held some of the hidden details, so it was thrown away. Your original is unchanged.") } }
 
     // ----- text

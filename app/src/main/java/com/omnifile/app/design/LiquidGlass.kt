@@ -87,7 +87,7 @@ half4 main(float2 p) {
                 layer.renderEffect = (if (lens != null && Build.VERSION.SDK_INT >= 33) {
                     val edge = minOf((if (dense) 30 else 24).dp.toPx(), size.minDimension * .48f)
                     lens.setFloatUniform("size", size.width, size.height); lens.setFloatUniform("radius", r); lens.setFloatUniform("edge", edge); lens.setFloatUniform("bend", edge * 1.7f * s); lens.setFloatUniform("split", .10f * s); lens.setFloatUniform("light", l.x, l.y)
-                    lens.setFloatUniform("dim", if (p.dark) 1f - .45f * s else 1f - .42f * s); lens.setFloatUniform("lift", if (p.dark) 0f else .40f * s); lens.setFloatUniform("shine", (if (p.dark) .75f * s else .9f * s) * shine)
+                    lens.setFloatUniform("dim", if (p.dark) 1f - (if (dense) .9f else .45f) * s else 1f - .42f * s); lens.setFloatUniform("lift", if (p.dark) 0f else .40f * s); lens.setFloatUniform("shine", (if (p.dark) .75f * s else .9f * s) * shine)
                     RenderEffect.createChainEffect(RenderEffect.createRuntimeShaderEffect(lens, "content"), blur)
                 } else blur).asComposeRenderEffect()
             }

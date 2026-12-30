@@ -110,7 +110,9 @@ fun toolById(id: String) = Catalog.first { it.id == id }
             item { PickedList(vm, kinds, t) } }
         if (bad > 0) item { Row(Modifier.fillMaxWidth().panel(18.dp).padding(14.dp), Arrangement.spacedBy(12.dp)) { Glyph(Ic.info, tint = o.p.danger); Txt("$bad file${if (bad == 1) " doesn't" else "s don't"} work with this tool and will be skipped.", Type.detail.copy(fontSize = 14.sp), modifier = Modifier.weight(1f)) } }
         if (id == "convert" && good.isNotEmpty() && fam.isNotEmpty()) item { ConvertOptions(fam, routes, v) }
-        items(t.opts.filter { it.visible(v) }, { it.key }) { op -> Box(Modifier.animateItem()) { OptRow(op, v) } }
+        /** Choices that mean nothing for the chosen files stay out of the way. */
+        fun fits(k: String) = t.op != "compress" || fam.isEmpty() || when (k) { "raster" -> fam.any { it.id == "pdf" || it.id == "svg" }; "keep" -> fam.any { it.family == Family.IMAGE }; "strip" -> fam.any { it.family == Family.IMAGE || it.id == "pdf" }; else -> true }
+        items(t.opts.filter { it.visible(v) && fits(it.key) }, { it.key }) { op -> Box(Modifier.animateItem()) { OptRow(op, v) } }
         row?.let { r -> item("task") { Box(Modifier.animateItem()) { TaskCard(r, vm, retry = { pw -> v["password"] = pw; start() }) } } }
     } }, over = { Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding().padding(horizontal = o.pad, vertical = 14.dp)) { val running = row?.active == true; Primary(if (running) "Working" else t.run, Modifier.fillMaxWidth(), t.icon, !running && good.size >= t.min && (id != "convert" || v["to"] in routes), 58.dp) { start() } } }) }
 private fun favourite(f: Format, k: Set<String>) = (when (f.family) { Family.PDF -> listOf("docx", "jpg"); Family.DOC, Family.SLIDE -> listOf("pdf"); Family.SHEET -> listOf("pdf", "xlsx"); Family.IMAGE -> if (f.id == "jpg") listOf("png", "pdf") else listOf("jpg"); Family.VIDEO -> listOf("mp4", "webm"); Family.AUDIO -> listOf("mp3", "m4a"); Family.ARCHIVE -> listOf("zip", "7z"); else -> listOf("pdf", "yaml", "json") }).firstOrNull { it in k } ?: k.first()
