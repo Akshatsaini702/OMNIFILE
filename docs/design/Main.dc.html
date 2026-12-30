@@ -14,7 +14,7 @@
 body{margin:0}
 </style>
 </helmet>
-<div class="of" data-theme="{{theme}}" style="width: 390px; height: 844px; box-sizing: border-box; position: relative; overflow: hidden">
+<div class="of" data-theme="{{theme}}" style="--g: {{g}}; width: 390px; height: 844px; box-sizing: border-box; position: relative; overflow: hidden">
 <svg width="0" height="0" style="position: absolute" aria-hidden="true"><defs>
 <symbol id="search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"></circle><path d="M16 16l4.5 4.5"></path></symbol>
 <symbol id="gear" viewBox="0 0 24 24"><path d="M4 7h9M18 7h2M4 17h2M11 17h9"></path><circle cx="15.5" cy="7" r="2.5"></circle><circle cx="8.5" cy="17" r="2.5"></circle></symbol>
@@ -34,7 +34,7 @@ body{margin:0}
 <symbol id="zip" viewBox="0 0 24 24"><rect x="3.500" y="4.500" width="17" height="5" rx="1.500"></rect><path d="M5 9.500V18a1.500 1.500 0 0 0 1.500 1.500h11A1.500 1.500 0 0 0 19 18V9.500M10 13.500h4"></path></symbol>
 <symbol id="code" viewBox="0 0 24 24"><path d="M8 7.500L3.500 12 8 16.500M16 7.500l4.500 4.500-4.500 4.500M13.500 5l-3 14"></path></symbol>
 <symbol id="star" viewBox="0 0 24 24"><path d="M12 4l2.400 5 5.500.700-4 3.800 1 5.500-4.900-2.700L7.100 19l1-5.500-4-3.800 5.500-.700z"></path></symbol>
-</defs></svg>
+<filter id="lens" x="0" y="0" width="1" height="1" primitiveUnits="objectBoundingBox" color-interpolation-filters="sRGB"><feFlood flood-color="rgb(128,128,0)" result="mid"></feFlood><feFlood x="0" y="0" width=".07" height="1" flood-color="rgb(255,128,0)" result="l"></feFlood><feFlood x=".93" y="0" width=".07" height="1" flood-color="rgb(0,128,0)" result="r"></feFlood><feFlood x="0" y="0" width="1" height=".2" flood-color="rgb(128,255,0)" flood-opacity=".9" result="t"></feFlood><feFlood x="0" y=".8" width="1" height=".2" flood-color="rgb(128,0,0)" flood-opacity=".9" result="b"></feFlood><feMerge result="m"><feMergeNode in="mid"></feMergeNode><feMergeNode in="t"></feMergeNode><feMergeNode in="b"></feMergeNode><feMergeNode in="l"></feMergeNode><feMergeNode in="r"></feMergeNode></feMerge><feGaussianBlur in="m" stdDeviation=".025 .09" result="map"></feGaussianBlur><feDisplacementMap in="SourceGraphic" in2="map" scale=".2" xChannelSelector="R" yChannelSelector="G"></feDisplacementMap></filter></defs></svg>
 
 <div class="scroll" style="position: absolute; inset: 0; mask-image: linear-gradient(#000 calc(100% - 116px), transparent calc(100% - 40px)); padding: 22px 20px 124px; box-sizing: border-box; display: flex; flex-direction: column; gap: 18px">
 
@@ -113,7 +113,7 @@ body{margin:0}
 
 <div style="position: absolute; left: 20px; right: 20px; bottom: 22px; display: flex; gap: 10px">
 <nav class="float" style="flex: 1; height: 64px; border-radius: 32px; display: flex; padding: 6px; box-sizing: border-box; font-size: 11.500px; font-weight: 560">
-<a href="Main.dc.html" style="flex: 1; border-radius: 26px; background: var(--glass); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px"><svg class="i"><use href="#home"></use></svg>Home</a>
+<a href="Main.dc.html" class="drop" style="flex: 1; border-radius: 26px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px"><svg class="i"><use href="#home"></use></svg>Home</a>
 <a href="Files.dc.html" style="flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--ink2)"><svg class="i"><use href="#folder"></use></svg>Files</a>
 <a href="PdfEditor.dc.html" style="flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--ink2)"><svg class="i"><use href="#tools"></use></svg>Tools</a>
 <button style="flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--ink2)"><svg class="i"><use href="#pulse"></use></svg>Activity</button>
@@ -122,14 +122,14 @@ body{margin:0}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["obsidian","midnight","arctic","aurora","emerald","rose","cyber","white","amoled","sunset"],"default":"obsidian"},"$preview":{"width":390,"height":844}}'>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["obsidian", "midnight", "arctic", "aurora", "emerald", "rose", "cyber", "white", "amoled", "sunset", "ocean", "monsoon", "saffron", "crimson", "nebula", "copper", "lavender", "mint", "dune", "sky"],"default":"obsidian"},"glass":{"editor":"range","min":0,"max":100,"step":5,"unit":"%","default":100},"$preview":{"width":390,"height":844}}'>
 class Component extends DCLogic {
   constructor(p) { super(p); this.state = { tab: 'recent' }; }
   renderVals() {
     const r = this.state.tab === 'recent';
     const T = [['PDF','pdf','pdf','PdfEditor'],['Images','image','image','ImageEditor'],['Video','film','video','Main'],['Audio','wave','audio','Main'],['Office','doc','doc','Main'],['Convert','swap','sheet','Main'],['Compress','compress','slide','Main'],['Scan','scan','audio','Main'],['Archives','zip','zip','Files'],['Code','code','code','Main']];
     return {
-      theme: this.props.theme ?? 'obsidian', recent: r, recentO: r ? 1 : 0.62, starO: r ? 0.62 : 1,
+      theme: this.props.theme ?? 'obsidian', g: (this.props.glass ?? 100) / 100, recent: r, recentO: r ? 1 : 0.62, starO: r ? 0.62 : 1,
       showRecent: () => this.setState({ tab: 'recent' }), showStar: () => this.setState({ tab: 'star' }),
       tools: T.map(([name, icon, c, h]) => ({ name, icon: '#' + icon, c: `var(--${c})`, bg: `color-mix(in srgb, var(--${c}) 15%, transparent)`, href: h + '.dc.html' }))
     };

@@ -1,0 +1,1 @@
+Google ML Kit is provided under the Google APIs Terms of Service, at developers.google.com/terms, and the ML Kit terms, at developers.google.com/ml-kit/terms.

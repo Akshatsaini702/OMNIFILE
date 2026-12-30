@@ -6,3 +6,7 @@ local.properties
 .kotlin/
 /web/
 captures/
+
+# Private signing keys never belong here.
+omnifile-signing.*
+*.jks
