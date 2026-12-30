@@ -1,6 +1,6 @@
 #!/bin/bash
 # Runs on the CI runner with one emulator attached. $1 is "engine" or "ui". Everything is collected under out/.
-mkdir -p out; adb root; adb wait-for-device; adb shell settings put secure immersive_mode_confirmations confirmed
+mkdir -p out; adb root; adb wait-for-device; adb logcat -G 16M; adb shell settings put secure immersive_mode_confirmations confirmed
 if [ "$1" = engine ]; then
   adb install -r -t "$(find apks -name 'engine-debug-androidTest.apk')" > out/install.txt 2>&1
   timeout 1800 adb shell am instrument -w com.omnifile.engine.test/androidx.test.runner.AndroidJUnitRunner > out/engine.txt 2>&1
