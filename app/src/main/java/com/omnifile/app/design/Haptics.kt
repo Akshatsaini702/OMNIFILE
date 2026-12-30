@@ -36,7 +36,7 @@ class Haptics(private val c: Context) {
         val k = when (p.hapticStrength) { 0 -> .45f; 1 -> .75f; else -> 1f }
         val e = if (rich && Build.VERSION.SDK_INT >= 30) VibrationEffect.startComposition().apply { parts.forEachIndexed { i, (id, s) -> addPrimitive(id, (s * k).coerceIn(.05f, 1f), if (i == 0) 0 else 70) } }.compose() else VibrationEffect.createPredefined(fallback)
         // Touch usage makes Android apply the person's own vibration setting.
-        runCatching { if (Build.VERSION.SDK_INT >= 33) v.vibrate(e, VibrationAttributes.createForUsage(VibrationAttributes.USAGE_TOUCH)) else v.vibrate(e) }
+        runCatching { if (Build.VERSION.SDK_INT >= 33) v?.vibrate(e, VibrationAttributes.createForUsage(VibrationAttributes.USAGE_TOUCH)) else v?.vibrate(e) }
     }
     private companion object { const val CLICK = 1; const val TICK = 7 }
 }
