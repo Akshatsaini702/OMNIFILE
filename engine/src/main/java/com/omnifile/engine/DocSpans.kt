@@ -29,18 +29,19 @@ class SpacingSpan(val before: Int, val after: Int, private val line: Float) : Li
 object DocSpans {
     /** Paragraphs as styled text. [unit] is pixels per point and [width] the room in pixels. */
     fun build(paras: List<ParaBlock>, unit: Float, width: Int, link: Int?, image: (DocImage, Int) -> Bitmap?): SpannableStringBuilder {
-        val sb = SpannableStringBuilder()
+        // Spans go on after all the text: an inclusive span would otherwise grow over whatever is appended next.
+        val sb = SpannableStringBuilder(); paras.forEachIndexed { i, b -> b.para.runs.forEach { sb.append(it.text) }; if (i < paras.lastIndex) sb.append('\n') }; var at = 0
         paras.forEachIndexed { i, b ->
-            val a = sb.length; val p = b.para
+            val a = at; val p = b.para
             p.runs.forEach { r ->
-                val s = sb.length; sb.append(r.text.replace('\u2028', '\u2028')); val e = sb.length; if (s == e) return@forEach
+                val s = at; at += r.text.length; val e = at; if (s == e) return@forEach
                 if (r.text == "\uFFFC") { val im = r.image; val w = minOf((im?.widthPt ?: 120f) * unit, width.toFloat()).toInt().coerceAtLeast(8); val h = ((im?.heightPt ?: 40f) * unit * w / ((im?.widthPt ?: 120f) * unit)).toInt().coerceAtLeast(8)
                     val bmp = im?.let { image(it, w) } ?: Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).also { x -> Canvas(x).drawColor(0x22888888) }
                     sb.setSpan(DocImageSpan(BitmapDrawable(null, bmp).apply { setBounds(0, 0, w, h) }, im, r.source), s, e, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE) }
                 style(sb, r.style, s, e, unit, link); sb.setSpan(RunMark(r.source), s, e, Spanned.SPAN_EXCLUSIVE_INCLUSIVE)
             }
-            if (i < paras.lastIndex) sb.append('\n')
-            paragraph(sb, a, sb.length, ParaMark(b.node, p.heading, p.list, p.level, p.number), p.align, p.before, p.after, p.line, unit)
+            if (i < paras.lastIndex) at++
+            paragraph(sb, a, at, ParaMark(b.node, p.heading, p.list, p.level, p.number), p.align, p.before, p.after, p.line, unit)
         }
         return sb
     }
@@ -109,7 +110,7 @@ object DocSpans {
     fun sheetToPdf(s: Sheets, out: File, work: Work) {
         val doc = PdfDocument(); var n = 0; val t = TextPaint(Paint.ANTI_ALIAS_FLAG); val grid = Paint().apply { color = 0xFFC8CED6.toInt(); style = Paint.Style.STROKE; strokeWidth = .5f }
         s.names.indices.forEach { si -> val rows = s.rows(si); val cols = s.cols(si); if (rows == 0 || cols == 0) return@forEach
-            val ws = (0 until cols).map { s.widthPx(si, it) * .75f }; val total = ws.sum(); val land = total > 540; val pw = if (land) 842f else 595f; val ph = if (land) 595f else 842f; val k = minOf(1f, (pw - 48) / total).coerceAtLeast(.35f)
+            val ws = (0 until cols).map { c -> val own = s.widthPx(si, c) * .75f; if (own == 0f) 0f else maxOf(own, (0 until minOf(rows, 2000)).maxOf { r -> if (s.isNumber(si, r, c) && s.merged(si).none { it.isInRange(r, c) }) { t.textSize = s.look(si, r, c).size * .82f; t.typeface = Typeface.DEFAULT_BOLD; t.measureText(s.display(si, r, c)) + 6 } else 0f }) }; val total = ws.sum(); val land = total > 540; val pw = if (land) 842f else 595f; val ph = if (land) 595f else 842f; val k = minOf(1f, (pw - 48) / total).coerceAtLeast(.35f)
             // Columns that still don't fit at a readable size go onto more pages.
             val groups = ArrayList<List<Int>>(); var g = ArrayList<Int>(); var x = 0f; ws.forEachIndexed { i, w -> if (x + w * k > pw - 48 && g.isNotEmpty()) { groups.add(g); g = ArrayList(); x = 0f }; g.add(i); x += w * k }; groups.add(g); val rh = 16f * k.coerceAtLeast(.6f)
             for (cg in groups) { var r = 0; while (r < rows) { n++; work.progress(null, "Page $n"); val p = doc.startPage(PdfDocument.PageInfo.Builder(pw.toInt(), ph.toInt(), n).create()); val c = p.canvas; t.textSize = 9f; t.color = 0xFF50565E.toInt(); t.typeface = Typeface.DEFAULT; t.textAlign = Paint.Align.LEFT; c.drawText(s.names[si], 24f, 20f, t); var y = 30f

@@ -259,12 +259,12 @@ class Pptx private constructor(val pkg: OpcPackage) {
 
     fun addShape(slide: String, preset: String, text: String?, x: Float, y: Float, w: Float, h: Float, fill: Int?): Element {
         val t = tree(slide); val id = newId(t); val sp = t.add(NS_P, "p:sp")
-        sp.add(NS_P, "p:nvSpPr").let { it.add(NS_P, "p:cNvPr", "id" to id, "name" to if (text != null) "Text $id" else "Shape $id"); val c = it.add(NS_P, "p:cNvSpPr"); if (text != null) c.setAttribute("txBox", "1"); it.add(NS_P, "p:nvPr") }
+        sp.add(NS_P, "p:nvSpPr").let { it.add(NS_P, "p:cNvPr", "id" to id, "name" to if (text != null) "Text $id" else "Shape $id"); val c = it.add(NS_P, "p:cNvSpPr"); if (text != null && fill == null) c.setAttribute("txBox", "1"); it.add(NS_P, "p:nvPr") }
         val pr = sp.add(NS_P, "p:spPr"); pr.add(NS_A, "a:xfrm").let { it.add(NS_A, "a:off", "x" to emu(x), "y" to emu(y)); it.add(NS_A, "a:ext", "cx" to emu(w), "cy" to emu(h)) }
         pr.add(NS_A, "a:prstGeom", "prst" to preset).add(NS_A, "a:avLst")
         if (fill == null) pr.add(NS_A, "a:noFill") else pr.add(NS_A, "a:solidFill").add(NS_A, "a:srgbClr", "val" to "%06X".format(fill and 0xffffff))
-        val tb = sp.add(NS_P, "p:txBody"); tb.add(NS_A, "a:bodyPr", "wrap" to "square", "anchor" to if (text != null) "t" else "ctr"); tb.add(NS_A, "a:lstStyle")
-        val p = tb.add(NS_A, "a:p"); if (!text.isNullOrEmpty()) { val r = p.add(NS_A, "a:r"); r.add(NS_A, "a:rPr", "lang" to "en-IN", "sz" to "2400"); r.add(NS_A, "a:t").textContent = text } else p.add(NS_A, "a:endParaRPr", "lang" to "en-IN")
+        val tb = sp.add(NS_P, "p:txBody"); tb.add(NS_A, "a:bodyPr", "wrap" to "square", "anchor" to if (text != null && fill == null) "t" else "ctr"); tb.add(NS_A, "a:lstStyle")
+        val p = tb.add(NS_A, "a:p"); if (fill != null) p.add(NS_A, "a:pPr", "algn" to "ctr"); if (!text.isNullOrEmpty()) { val r = p.add(NS_A, "a:r"); r.add(NS_A, "a:rPr", "lang" to "en-IN", "sz" to "2400"); r.add(NS_A, "a:t").textContent = text } else p.add(NS_A, "a:endParaRPr", "lang" to "en-IN")
         return sp
     }
     fun addPicture(slide: String, bytes: ByteArray, ext: String, x: Float, y: Float, w: Float, h: Float): Element {

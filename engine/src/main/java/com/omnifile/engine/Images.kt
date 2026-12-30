@@ -152,8 +152,8 @@ object Images {
     /** Lifts or lowers only the dark or bright parts of a picture. */
     fun tones(b: Bitmap, highlights: Int, shadows: Int): Bitmap {
         if (highlights == 0 && shadows == 0) return b
-        val lut = IntArray(256) { i -> val x = i / 255f; val sh = (1 - x) * (1 - x) * (1 - x) * shadows * .9f; val hi = x * x * x * highlights * .9f; (i + sh * 1.2f + hi).toInt().coerceIn(0, 255) }
-        return eachRow(b) { px -> for (i in px.indices) { val p = px[i]; val r = (p shr 16) and 255; val g = (p shr 8) and 255; val bl = p and 255; val y = (r * 77 + g * 151 + bl * 28) shr 8; val d = lut[y] - y; px[i] = (p and -0x1000000) or ((r + d).coerceIn(0, 255) shl 16) or ((g + d).coerceIn(0, 255) shl 8) or (bl + d).coerceIn(0, 255) } }
+        val lut = IntArray(256) { i -> val x = i / 255f; val sh = (1 - x) * (1 - x) * (1 - x) * x.coerceAtMost(.25f) * 4 * shadows * .75f; val hi = x * x * x * highlights * .7f; (i + sh * 1.2f + hi).toInt().coerceIn(0, 255) }
+        return eachRow(b) { px -> for (i in px.indices) { val p = px[i]; val r = (p shr 16) and 255; val g = (p shr 8) and 255; val bl = p and 255; val y = (r * 77 + g * 151 + bl * 28) shr 8; val k = if (y == 0) 1f else (lut[y].toFloat() / y).coerceAtMost(4f); val d = (lut[y] - y * k).toInt(); px[i] = (p and -0x1000000) or ((r * k + d).toInt().coerceIn(0, 255) shl 16) or ((g * k + d).toInt().coerceIn(0, 255) shl 8) or (bl * k + d).toInt().coerceIn(0, 255) } }
     }
     private inline fun eachRow(b: Bitmap, f: (IntArray) -> Unit): Bitmap { val o = b.copy(Bitmap.Config.ARGB_8888, true); val px = IntArray(b.width); for (y in 0 until b.height) { o.getPixels(px, 0, b.width, 0, y, b.width, 1); f(px); o.setPixels(px, 0, b.width, 0, y, b.width, 1) }; return o }
 

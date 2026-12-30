@@ -1,7 +1,6 @@
 package com.omnifile.engine
 
 import org.apache.poi.hssf.usermodel.HSSFWorkbook
-import org.apache.poi.hssf.util.HSSFColor
 import org.apache.poi.ss.usermodel.*
 import org.apache.poi.ss.usermodel.Cell
 import org.apache.poi.ss.util.CellRangeAddress
@@ -52,16 +51,16 @@ class Sheets private constructor(val book: Workbook, private val separator: Char
         evaluator.clearAllCachedResultValues()
     }
 
-    private fun rgb(c: Color?): Int? = when (c) {
-        is XSSFColor -> (c.rgbWithTint ?: c.rgb)?.let { (0xFF shl 24) or ((it[0].toInt() and 255) shl 16) or ((it[1].toInt() and 255) shl 8) or (it[2].toInt() and 255) }
-        is HSSFColor -> if (c.index == HSSFColor.HSSFColorPredefined.AUTOMATIC.index) null else c.triplet.let { (0xFF shl 24) or (it[0].toInt() shl 16) or (it[1].toInt() shl 8) or it[2].toInt() }
-        else -> null
-    }
+    // POI's own colour tables need desktop Java's Color class, which Android doesn't have, so indexed colours are looked up here.
+    private fun rgb(b: ByteArray?): Int? = b?.takeIf { it.size >= 3 }?.let { val o = it.size - 3; (0xFF shl 24) or ((it[o].toInt() and 255) shl 16) or ((it[o + 1].toInt() and 255) shl 8) or (it[o + 2].toInt() and 255) }
+    private fun indexed(i: Int): Int? { val k = if (i in 0..7) i + 8 else i; if (k !in 8..63) return null; val b = book; return rgb((if (b is HSSFWorkbook) b.internalWorkbook.customPalette else defaults).getColor(k.toShort())) }
+    private fun rgb(c: Color?): Int? = (c as? XSSFColor)?.let { if (it.isIndexed) indexed(it.index.toInt()) else rgb(it.rgbWithTint ?: it.rgb) }
+    private fun fillOf(s: CellStyle): Int? = if (s.fillPattern == FillPatternType.NO_FILL) null else if (s is XSSFCellStyle) rgb(s.fillForegroundXSSFColor) else indexed(s.fillForegroundColor.toInt())
     private val looks = HashMap<Short, CellLook>()
     fun look(i: Int, r: Int, c: Int): CellLook { val s = sheet(i).getRow(r)?.getCell(c)?.cellStyle ?: return PLAIN; return looks.getOrPut(s.index) {
         val f = book.getFontAt(s.fontIndex)
-        val fc = if (f is XSSFFont) rgb(f.xssfColor) else (f as? org.apache.poi.hssf.usermodel.HSSFFont)?.getHSSFColor(book as HSSFWorkbook)?.let { rgb(it) }
-        CellLook(f.bold, f.italic, fc, if (s.fillPattern == FillPatternType.NO_FILL) null else rgb(s.fillForegroundColorColor), when (s.alignment) { HorizontalAlignment.CENTER -> Align.CENTER; HorizontalAlignment.RIGHT -> Align.END; HorizontalAlignment.LEFT -> Align.JUSTIFY; else -> Align.START }, s.borderBottom != BorderStyle.NONE || s.borderTop != BorderStyle.NONE, f.fontHeightInPoints.toFloat(), s.wrapText)
+        val fc = if (f is XSSFFont) rgb(f.xssfColor) else indexed(f.color.toInt())
+        CellLook(f.bold, f.italic, fc, fillOf(s), when (s.alignment) { HorizontalAlignment.CENTER -> Align.CENTER; HorizontalAlignment.RIGHT -> Align.END; HorizontalAlignment.LEFT -> Align.JUSTIFY; else -> Align.START }, s.borderBottom != BorderStyle.NONE || s.borderTop != BorderStyle.NONE, f.fontHeightInPoints.toFloat(), s.wrapText)
     } }
 
     private fun restyle(cell: Cell, f: (CellStyle) -> Unit) { val s = book.createCellStyle(); s.cloneStyleFrom(cell.cellStyle); f(s); cell.cellStyle = s }
@@ -89,7 +88,7 @@ class Sheets private constructor(val book: Workbook, private val separator: Char
         looks.clear()
     }
     private fun xc(c: Int) = XSSFColor(byteArrayOf((c shr 16).toByte(), (c shr 8).toByte(), c.toByte()), null)
-    private fun nearest(c: Int): Short = (book as HSSFWorkbook).customPalette.findSimilarColor((c shr 16) and 255, (c shr 8) and 255, c and 255).index
+    private fun nearest(c: Int): Short = (8..63).minBy { k -> indexed(k)?.let { p -> val r = ((p shr 16) and 255) - ((c shr 16) and 255); val g = ((p shr 8) and 255) - ((c shr 8) and 255); val b = (p and 255) - (c and 255); r * r * 2 + g * g * 4 + b * b * 3 } ?: Int.MAX_VALUE }.toShort()
 
     fun addSheet(name: String) { book.createSheet(org.apache.poi.ss.util.WorkbookUtil.createSafeSheetName(name)) }
     fun renameSheet(i: Int, name: String) = book.setSheetName(i, org.apache.poi.ss.util.WorkbookUtil.createSafeSheetName(name))
@@ -129,7 +128,7 @@ class Sheets private constructor(val book: Workbook, private val separator: Char
     private val cfEval by lazy { org.apache.poi.ss.formula.ConditionalFormattingEvaluator(book, evaluator as org.apache.poi.ss.formula.WorkbookEvaluatorProvider) }
     fun ruleFill(i: Int, r: Int, c: Int): Int? { if (sheet(i).sheetConditionalFormatting.numConditionalFormattings == 0) return null
         val cell = sheet(i).getRow(r)?.getCell(c) ?: return null
-        return runCatching { cfEval.clearAllCachedValues(); cfEval.getConditionalFormattingForCell(cell).firstNotNullOfOrNull { rgb(it.rule.patternFormatting?.fillBackgroundColorColor) } }.getOrNull() }
+        return runCatching { cfEval.clearAllCachedValues(); cfEval.getConditionalFormattingForCell(cell).firstNotNullOfOrNull { it.rule.patternFormatting?.let { p -> if (p is XSSFPatternFormatting) rgb(p.fillBackgroundColorColor) else indexed(p.fillBackgroundColor.toInt()) } } }.getOrNull() }
 
     fun csv(i: Int, sep: Char): String { val n = cols(i); return (0 until rows(i)).joinToString("\n") { r -> (0 until n).joinToString(sep.toString()) { c -> Csv.quote(display(i, r, c), sep) } } }
     fun save(f: File) {
@@ -148,6 +147,7 @@ class Sheets private constructor(val book: Workbook, private val separator: Char
             System.setProperty("org.apache.poi.javax.xml.stream.XMLEventFactory", "com.fasterxml.aalto.stax.EventFactoryImpl")
             org.apache.poi.openxml4j.util.ZipSecureFile.setMinInflateRatio(0.005)
         }
+        private val defaults = org.apache.poi.hssf.record.PaletteRecord()
         fun colName(c: Int): String = CellReference.convertNumToColString(c)
         fun open(f: File, format: String, password: String? = null): Sheets = when (format) {
             "csv", "tsv" -> { val t = TextFiles.read(f).text; val sep = if (format == "tsv") '\t' else Csv.sniff(t); fromRows(Csv.parse(t, sep), sep) }

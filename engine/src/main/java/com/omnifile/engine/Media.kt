@@ -52,7 +52,7 @@ object Media {
         throw err ?: EngineException("The video couldn't be encoded on this phone.")
     }
     private fun audioFor(ext: String, kbps: Int): List<String> = when (ext) {
-        "mp3" -> listOf("-c:a", "libmp3lame", "-b:a", "${kbps}k"); "wav" -> listOf("-c:a", "pcm_s16le"); "aiff" -> listOf("-c:a", "pcm_s16be", "-f", "aiff"); "flac" -> listOf("-c:a", "flac"); "ogg", "ogv" -> listOf("-c:a", "libvorbis", "-b:a", "${kbps}k")
+        "mp3" -> listOf("-c:a", "libmp3lame", "-b:a", "${kbps}k"); "wav" -> listOf("-c:a", "pcm_s16le"); "aiff" -> listOf("-c:a", "pcm_s16be", "-f", "aiff"); "flac" -> listOf("-c:a", "flac"); "ogg", "ogv" -> listOf("-c:a", "libvorbis", "-q:a", "${when { kbps < 80 -> 1; kbps < 120 -> 3; kbps < 170 -> 4; kbps < 224 -> 6; kbps < 300 -> 8; else -> 9 }}")
         "opus", "webm" -> listOf("-c:a", "libopus", "-ar", "48000", "-b:a", "${minOf(kbps, 256)}k"); "wma", "wmv" -> listOf("-c:a", "wmav2", "-b:a", "${kbps}k"); "mpg" -> listOf("-c:a", "mp2", "-b:a", "192k"); "alac" -> listOf("-c:a", "alac"); else -> listOf("-c:a", "aac", "-b:a", "${kbps}k")
     }
     private fun even(maxSide: Int) = if (maxSide > 0) "scale='if(gte(iw,ih),min($maxSide,iw),-2)':'if(gte(iw,ih),-2,min($maxSide,ih))':flags=bicubic,scale=trunc(iw/2)*2:trunc(ih/2)*2" else "scale=trunc(iw/2)*2:trunc(ih/2)*2"
@@ -78,7 +78,9 @@ object Media {
         val i = Ffmpeg.probe(src) ?: fail("This video can't be read."); val secs = i.seconds.coerceAtLeast(1.0); val audio = if (i.hasAudio) 80 else 0
         var kb = (targetBytes * 8 / 1000 / secs * .92 - audio).toInt(); if (kb < 60) fail("A ${secs.toInt()} second video can't fit in ${formatSize(targetBytes)}. Try a larger size or trim it first.")
         val side = when { kb < 350 -> 480; kb < 900 -> 854; kb < 2500 -> 1280; else -> 0 }
-        repeat(3) { t -> convertVideo(src, out, "medium", side, 0, kb, work.slice(t / 3f, (t + 1) / 3f)); if (out.length() <= targetBytes) return "About $kb kbps" + (if (side > 0) ", up to $side px" else ""); kb = (kb * .9 * targetBytes / out.length()).toInt() }
+        // Hardware encoders overshoot at low rates, so each retry also gives them fewer pixels and frames to spend bits on.
+        var s = side; var fps = 0
+        repeat(4) { t -> convertVideo(src, out, "medium", s, fps, kb.coerceAtLeast(40), work.slice(t / 4f, (t + 1) / 4f)); if (out.length() <= targetBytes) return "About $kb kbps" + (if (s > 0) ", up to $s px" else "") + (if (fps > 0) ", $fps frames a second" else ""); kb = (kb * .85 * targetBytes / out.length()).toInt(); s = when { s == 0 -> 1280; s > 854 -> 854; s > 480 -> 480; s > 320 -> 320; else -> 240 }; if (s <= 480) fps = 15 }
         fail("This phone's encoder can't get the video under ${formatSize(targetBytes)}. The closest it reached was ${formatSize(out.length())}.")
     }
     fun mergeAudio(src: List<File>, out: File, kbps: Int, work: Work) {
