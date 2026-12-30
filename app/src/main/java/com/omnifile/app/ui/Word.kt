@@ -43,7 +43,17 @@ import java.io.File
 
 private class Seg(val id: Int, val paras: List<ParaBlock>, val table: TableBlock?)
 /** Android's own editor, so selection, the keyboard, autocorrect and every script behave as people expect. */
-private class RichEdit(c: android.content.Context) : EditText(c) { var onSel: (() -> Unit)? = null; var touched = false
+private class RichEdit(c: android.content.Context) : EditText(c) { var onSel: (() -> Unit)? = null; var touched = false; var onHistory: (() -> Unit)? = null
+    private class Moment(val text: CharSequence, val a: Int, val b: Int)
+    private val back = ArrayDeque<Moment>(); private val ahead = ArrayDeque<Moment>(); private var last = 0L; private var busy = true
+    val canBack get() = back.isNotEmpty(); val canAhead get() = ahead.isNotEmpty()
+    private fun now() = Moment(SpannableStringBuilder(text), selectionStart.coerceAtLeast(0), selectionEnd.coerceAtLeast(0))
+    /** Remembers the text as it is. Typing within a second is one step; formatting is always its own. */
+    fun remember(own: Boolean) { if (busy) return; val t = System.currentTimeMillis(); if (own || t - last > 1000) { back.addLast(now()); if (back.size > 60) back.removeFirst() }; last = if (own) 0 else t; ahead.clear(); onHistory?.invoke() }
+    fun ready() { busy = false }
+    private fun show(m: Moment) { busy = true; setText(m.text, BufferType.SPANNABLE); setSelection(m.a.coerceAtMost(text.length), m.b.coerceAtMost(text.length)); busy = false; last = 0; touched = true; onHistory?.invoke() }
+    fun stepBack() { val m = back.removeLastOrNull() ?: return; ahead.addLast(now()); show(m) }
+    fun stepAhead() { val m = ahead.removeLastOrNull() ?: return; back.addLast(now()); show(m) }
     override fun onSelectionChanged(a: Int, b: Int) { super.onSelectionChanged(a, b); onSel?.invoke() } }
 
 @Composable fun WordScreen(vm: AppVm, file: File, onBack: () -> Unit) {
@@ -85,17 +95,17 @@ private class RichEdit(c: android.content.Context) : EditText(c) { var onSel: ((
                 background = null; setPadding(0, 0, 0, 0); gravity = android.view.Gravity.TOP; inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES or InputType.TYPE_TEXT_FLAG_AUTO_CORRECT; imeOptions = EditorInfo.IME_FLAG_NO_EXTRACT_UI
                 setTextColor(ink.toArgb()); setHintTextColor(soft.toArgb()); setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, 11f * unit()); highlightColor = 0x553E7BFA; includeFontPadding = false; contentDescription = "Document text"
                 val cache = HashMap<String, Bitmap?>(); setText(DocSpans.build(s.paras, unit(), wpx, (if (paper || !o.p.dark) 0xFF1F62D6 else 0xFF8DB6FF).toInt()) { i, w -> cache.getOrPut(i.part) { doc!!.pkg.raw(i.part)?.let { Images.decodeBytes(it, w) } } }, android.widget.TextView.BufferType.SPANNABLE)
-                if (text.isEmpty() && segs.size == 1) hint = "Start writing"; edits[s.id] = this; onSel = { tick++ }; setOnFocusChangeListener { v, f -> if (f) { focus = v as RichEdit; tick++ } }
+                if (text.isEmpty() && segs.size == 1) hint = "Start writing"; edits[s.id] = this; onSel = { tick++ }; onHistory = { tick++ }; setOnFocusChangeListener { v, f -> if (f) { focus = v as RichEdit; tick++ } }
                 addTextChangedListener(object : TextWatcher {
-                    override fun beforeTextChanged(t: CharSequence?, a: Int, b: Int, c: Int) {}
+                    override fun beforeTextChanged(t: CharSequence?, a: Int, b: Int, c: Int) { remember(false) }
                     override fun onTextChanged(t: CharSequence?, a: Int, b: Int, c: Int) {}
                     override fun afterTextChanged(e: Editable?) { touched = true; if (!dirty) dirty = true }
-                })
+                }); ready()
             } }, Modifier.fillMaxWidth()) }
             val ft = remember { doc!!.headerFooter("footer") }; if (ft.isNotBlank()) Txt(ft, Type.detail, soft, Modifier.padding(top = 18.dp))
         } } } },
     over = {
-        EditorBar(Names.base(file.name), if (dirty) "Not saved yet" else "Word document", onBack = { if (dirty) sheet = "leave" else leave() }, undo = { step(undo, redo) }, redo = { step(redo, undo) }, canUndo = undo.isNotEmpty(), canRedo = redo.isNotEmpty(), save = if (dirty) "Save" else null, saving = saving, onSave = { sheet = "save" }, more = { sheet = "more" })
+        EditorBar(Names.base(file.name), if (dirty) "Not saved yet" else "Word document", onBack = { if (dirty) sheet = "leave" else leave() }, undo = { val f = focus; if (f?.canBack == true) f.stepBack() else step(undo, redo) }, redo = { val f = focus; if (f?.canAhead == true) f.stepAhead() else step(redo, undo) }, canUndo = undo.isNotEmpty() || remember(tick, focus) { focus?.canBack == true }, canRedo = redo.isNotEmpty() || remember(tick, focus) { focus?.canAhead == true }, save = if (dirty) "Save" else null, saving = saving, onSave = { sheet = "save" }, more = { sheet = "more" })
         focus?.let { f -> FormatBar(f, unit(), tick, vm, Modifier.align(Alignment.BottomCenter).imePadding(), { f.touched = true; dirty = true; tick++ }, onLink = { sheet = "link" }, onTable = { sheet = "table" }, onImage = { addImg.launch(arrayOf("image/*")) }) }
     })
     cellEdit?.let { c -> Prompt("Cell", c.text, "Text", "Done", onNo = { cellEdit = null }) { v -> cellEdit = null; act { it.setCell(c, v) } } }
@@ -134,11 +144,11 @@ private class RichEdit(c: android.content.Context) : EditText(c) { var onSel: ((
     fun again(x: Any): Any = when (x) { is StyleSpan -> StyleSpan(x.style); is UnderlineSpan -> UnderlineSpan(); is StrikethroughSpan -> StrikethroughSpan(); is AbsoluteSizeSpan -> AbsoluteSizeSpan(x.size); is ForegroundColorSpan -> ForegroundColorSpan(x.foregroundColor); is BackgroundColorSpan -> BackgroundColorSpan(x.backgroundColor); is FontSpan -> FontSpan(x.font); else -> x }
     /** Applies or lifts a span over the selection, splitting spans that reach past it. */
     fun <T : Any> set(c: Class<T>, match: (T) -> Boolean = { true }, make: (() -> Any)?) {
-        val (s, z) = word(); if (s == z) return
+        val (s, z) = word(); if (s == z) return; e.remember(true)
         t.getSpans(s, z, c).filter(match).forEach { x -> val xs = t.getSpanStart(x); val xe = t.getSpanEnd(x); val fl = t.getSpanFlags(x); t.removeSpan(x); if (xs < s) t.setSpan(again(x), xs, s, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE); if (xe > z) t.setSpan(again(x), z, xe, fl) }
         make?.let { t.setSpan(it(), s, z, Spanned.SPAN_EXCLUSIVE_INCLUSIVE) }; vm.haptics.select(); changed()
     }
-    fun lines(f: (Int, Int, ParaMark) -> Unit) {
+    fun lines(f: (Int, Int, ParaMark) -> Unit) { e.remember(true)
         var s = if (a == 0) 0 else TextUtils.lastIndexOf(t, '\n', a - 1) + 1; var n = 0
         while (s <= b && n++ < 2000) {
             val z = TextUtils.indexOf(t, '\n', s).let { if (it < 0) t.length else it + 1 }; val old = t.getSpans(s, s, ParaMark::class.java).filter { t.getSpanStart(it) <= s }.maxByOrNull { t.getSpanStart(it) }
