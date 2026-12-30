@@ -8,37 +8,37 @@ import android.os.ParcelFileDescriptor
 import android.text.Layout
 import android.text.StaticLayout
 import android.text.TextPaint
-import com.tom_roussel.pdfbox.android.PDFBoxResourceLoader
-import com.tom_roussel.pdfbox.contentstream.operator.Operator
-import com.tom_roussel.pdfbox.contentstream.operator.color.*
-import com.tom_roussel.pdfbox.cos.*
-import com.tom_roussel.pdfbox.io.MemoryUsageSetting
-import com.tom_roussel.pdfbox.multipdf.LayerUtility
-import com.tom_roussel.pdfbox.multipdf.PDFMergerUtility
-import com.tom_roussel.pdfbox.pdfwriter.ContentStreamWriter
-import com.tom_roussel.pdfbox.pdmodel.*
-import com.tom_roussel.pdfbox.pdmodel.common.PDRectangle
-import com.tom_roussel.pdfbox.pdmodel.common.PDStream
-import com.tom_roussel.pdfbox.pdmodel.encryption.AccessPermission
-import com.tom_roussel.pdfbox.pdmodel.encryption.InvalidPasswordException
-import com.tom_roussel.pdfbox.pdmodel.encryption.StandardProtectionPolicy
-import com.tom_roussel.pdfbox.pdmodel.font.PDFont
-import com.tom_roussel.pdfbox.pdmodel.font.PDType1Font
-import com.tom_roussel.pdfbox.pdmodel.graphics.blend.BlendMode
-import com.tom_roussel.pdfbox.pdmodel.graphics.form.PDFormXObject
-import com.tom_roussel.pdfbox.pdmodel.graphics.image.JPEGFactory
-import com.tom_roussel.pdfbox.pdmodel.graphics.image.LosslessFactory
-import com.tom_roussel.pdfbox.pdmodel.graphics.image.PDImageXObject
-import com.tom_roussel.pdfbox.pdmodel.graphics.state.PDExtendedGraphicsState
-import com.tom_roussel.pdfbox.pdmodel.graphics.state.RenderingMode
-import com.tom_roussel.pdfbox.pdmodel.interactive.action.PDActionURI
-import com.tom_roussel.pdfbox.pdmodel.interactive.annotation.PDAnnotationLink
-import com.tom_roussel.pdfbox.pdmodel.interactive.annotation.PDAnnotationText
-import com.tom_roussel.pdfbox.pdmodel.interactive.form.*
-import com.tom_roussel.pdfbox.text.PDFTextStripper
-import com.tom_roussel.pdfbox.text.TextPosition
-import com.tom_roussel.pdfbox.util.Matrix as PMatrix
-import com.tom_roussel.pdfbox.util.Vector
+import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
+import com.tom_roush.pdfbox.contentstream.operator.Operator
+import com.tom_roush.pdfbox.contentstream.operator.color.*
+import com.tom_roush.pdfbox.cos.*
+import com.tom_roush.pdfbox.io.MemoryUsageSetting
+import com.tom_roush.pdfbox.multipdf.LayerUtility
+import com.tom_roush.pdfbox.multipdf.PDFMergerUtility
+import com.tom_roush.pdfbox.pdfwriter.ContentStreamWriter
+import com.tom_roush.pdfbox.pdmodel.*
+import com.tom_roush.pdfbox.pdmodel.common.PDRectangle
+import com.tom_roush.pdfbox.pdmodel.common.PDStream
+import com.tom_roush.pdfbox.pdmodel.encryption.AccessPermission
+import com.tom_roush.pdfbox.pdmodel.encryption.InvalidPasswordException
+import com.tom_roush.pdfbox.pdmodel.encryption.StandardProtectionPolicy
+import com.tom_roush.pdfbox.pdmodel.font.PDFont
+import com.tom_roush.pdfbox.pdmodel.font.PDType1Font
+import com.tom_roush.pdfbox.pdmodel.graphics.blend.BlendMode
+import com.tom_roush.pdfbox.pdmodel.graphics.form.PDFormXObject
+import com.tom_roush.pdfbox.pdmodel.graphics.image.JPEGFactory
+import com.tom_roush.pdfbox.pdmodel.graphics.image.LosslessFactory
+import com.tom_roush.pdfbox.pdmodel.graphics.image.PDImageXObject
+import com.tom_roush.pdfbox.pdmodel.graphics.state.PDExtendedGraphicsState
+import com.tom_roush.pdfbox.pdmodel.graphics.state.RenderingMode
+import com.tom_roush.pdfbox.pdmodel.interactive.action.PDActionURI
+import com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDAnnotationLink
+import com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDAnnotationText
+import com.tom_roush.pdfbox.pdmodel.interactive.form.*
+import com.tom_roush.pdfbox.text.PDFTextStripper
+import com.tom_roush.pdfbox.text.TextPosition
+import com.tom_roush.pdfbox.util.Matrix as PMatrix
+import com.tom_roush.pdfbox.util.Vector
 import kotlinx.serialization.Serializable
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
@@ -158,7 +158,7 @@ object Pdf {
                 val hl = ms.filter { it.kind == Mark.Kind.HIGHLIGHT }; if (hl.isNotEmpty()) d.stamp(p, true) { c, _, _ -> hl.forEach { draw(c, it) } }
                 val flat = ms.filter { it.kind !in setOf(Mark.Kind.HIGHLIGHT, Mark.Kind.NOTE, Mark.Kind.LINK, Mark.Kind.FIELD_TEXT, Mark.Kind.FIELD_CHECK, Mark.Kind.REDACT) }; if (flat.isNotEmpty()) d.stamp(p) { c, _, _ -> flat.forEach { draw(c, it) } }
                 ms.forEach { m -> when (m.kind) {
-                    Mark.Kind.NOTE -> p.annotations = p.annotations + PDAnnotationText().apply { contents = m.text; rectangle = g.rect(m.x, m.y, 20f, 20f); setName(PDAnnotationText.NAME_NOTE); setColor(com.tom_roussel.pdfbox.pdmodel.graphics.color.PDColor(floatArrayOf(1f, .85f, .3f), com.tom_roussel.pdfbox.pdmodel.graphics.color.PDDeviceRGB.INSTANCE)) }
+                    Mark.Kind.NOTE -> p.annotations = p.annotations + PDAnnotationText().apply { contents = m.text; rectangle = g.rect(m.x, m.y, 20f, 20f); setName(PDAnnotationText.NAME_NOTE); setColor(com.tom_roush.pdfbox.pdmodel.graphics.color.PDColor(floatArrayOf(1f, .85f, .3f), com.tom_roush.pdfbox.pdmodel.graphics.color.PDDeviceRGB.INSTANCE)) }
                     Mark.Kind.LINK -> p.annotations = p.annotations + PDAnnotationLink().apply { rectangle = g.rect(m.x, m.y, m.w, m.h); action = PDActionURI().apply { uri = m.text }; cosObject.setItem(COSName.BORDER, COSArray().apply { add(COSInteger.ZERO); add(COSInteger.ZERO); add(COSInteger.ZERO) }) }
                     Mark.Kind.FIELD_TEXT, Mark.Kind.FIELD_CHECK -> addField(d, p, g, m)
                     else -> {}
@@ -236,17 +236,17 @@ object Pdf {
     private fun addField(d: PDDocument, p: PDPage, g: Geo, m: Mark) {
         val form = d.documentCatalog.acroForm ?: PDAcroForm(d).also { d.documentCatalog.acroForm = it; it.defaultResources = PDResources().apply { put(COSName.getPDFName("Helv"), PDType1Font.HELVETICA) }; it.defaultAppearance = "/Helv 0 Tf 0 g" }
         val name = m.text.ifBlank { "field${form.fields.size + 1}" }.replace('.', '_'); if (form.getField(name) != null) fail("This form already has a field called \"$name\".")
-        val r = g.rect(m.x, m.y, m.w, m.h); val line = com.tom_roussel.pdfbox.pdmodel.interactive.annotation.PDAppearanceCharacteristicsDictionary(COSDictionary()).apply { borderColour = com.tom_roussel.pdfbox.pdmodel.graphics.color.PDColor(floatArrayOf(.45f, .5f, .56f), com.tom_roussel.pdfbox.pdmodel.graphics.color.PDDeviceRGB.INSTANCE) }
+        val r = g.rect(m.x, m.y, m.w, m.h); val line = com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDAppearanceCharacteristicsDictionary(COSDictionary()).apply { borderColour = com.tom_roush.pdfbox.pdmodel.graphics.color.PDColor(floatArrayOf(.45f, .5f, .56f), com.tom_roush.pdfbox.pdmodel.graphics.color.PDDeviceRGB.INSTANCE) }
         if (m.kind == Mark.Kind.FIELD_TEXT) { val t = PDTextField(form); t.partialName = name; t.defaultAppearance = "/Helv 11 Tf 0 g"; val wd = t.widgets[0]; wd.rectangle = r; wd.page = p; wd.isPrinted = true; wd.appearanceCharacteristics = line; if (m.h > 40) t.isMultiline = true; form.fields.add(t); p.annotations = p.annotations + wd; t.value = "" }
         else { val t = PDCheckBox(form); t.partialName = name; val wd = t.widgets[0]; wd.rectangle = r; wd.page = p; wd.isPrinted = true; wd.appearanceCharacteristics = line
-            fun ap(on: Boolean) = com.tom_roussel.pdfbox.pdmodel.interactive.annotation.PDAppearanceStream(d).apply { bBox = PDRectangle(r.width, r.height); resources = PDResources(); PDPageContentStream(d, this).use { c -> c.setStrokingColor(.45f, .5f, .56f); c.setLineWidth(1f); c.addRect(.5f, .5f, r.width - 1, r.height - 1); c.stroke(); if (on) { c.setStrokingColor(0f, 0f, 0f); c.setLineWidth(2f); c.moveTo(r.width * .2f, r.height * .5f); c.lineTo(r.width * .42f, r.height * .25f); c.lineTo(r.width * .8f, r.height * .78f); c.stroke() } } }
+            fun ap(on: Boolean) = com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDAppearanceStream(d).apply { bBox = PDRectangle(r.width, r.height); resources = PDResources(); PDPageContentStream(d, this).use { c -> c.setStrokingColor(.45f, .5f, .56f); c.setLineWidth(1f); c.addRect(.5f, .5f, r.width - 1, r.height - 1); c.stroke(); if (on) { c.setStrokingColor(0f, 0f, 0f); c.setLineWidth(2f); c.moveTo(r.width * .2f, r.height * .5f); c.lineTo(r.width * .42f, r.height * .25f); c.lineTo(r.width * .8f, r.height * .78f); c.stroke() } } }
             val n = COSDictionary(); n.setItem(COSName.getPDFName("Yes"), ap(true)); n.setItem(COSName.Off, ap(false)); val apd = COSDictionary(); apd.setItem(COSName.N, n); wd.cosObject.setItem(COSName.AP, apd); wd.cosObject.setItem(COSName.AS, COSName.Off); form.fields.add(t); p.annotations = p.annotations + wd; t.unCheck() }
     }
     fun fields(d: PDDocument): List<FormField> { val f = d.documentCatalog.acroForm ?: return emptyList(); val pages = d.pages.toList()
         return f.fieldTree.filterIsInstance<PDTerminalField>().flatMap { t -> t.widgets.mapNotNull { w -> val i = pages.indexOfFirst { p -> p.cosObject === w.page?.cosObject || p.annotations.any { it.cosObject === w.cosObject } }; val r = w.rectangle ?: return@mapNotNull null; if (i < 0) return@mapNotNull null; val c = pages[i].cropBox
             FormField(t.fullyQualifiedName, when (t) { is PDCheckBox -> "check"; is PDRadioButton -> "radio"; is PDChoice -> "choice"; is PDTextField -> "text"; is PDSignatureField -> "signature"; else -> "other" }, runCatching { t.valueAsString }.getOrDefault(""), when (t) { is PDChoice -> t.optionsDisplayValues; is PDRadioButton -> t.onValues.toList(); else -> emptyList() }, i, r.lowerLeftX - c.lowerLeftX, c.upperRightY - r.upperRightY, r.width, r.height) } } }
     fun fill(f: File, values: Map<String, String>, flatten: Boolean, out: File) = use(f) { d -> val a = d.documentCatalog.acroForm ?: fail("This PDF has no form fields."); values.forEach { (k, v) -> val t = a.getField(k) ?: return@forEach; try { if (t is PDCheckBox) { if (v == "true") t.check() else t.unCheck() } else t.setValue(v) } catch (e: Exception) { fail("\"$k\" can't hold that value: ${e.message?.take(100)}") } }; if (flatten) a.flatten(); save(d, out) }
-    fun outline(d: PDDocument): List<Outline> { val o = ArrayList<Outline>(); fun walk(n: com.tom_roussel.pdfbox.pdmodel.interactive.documentnavigation.outline.PDOutlineNode, l: Int) { var i = n.firstChild; while (i != null && o.size < 2000) { val p = runCatching { i!!.findDestinationPage(d)?.let { d.pages.indexOf(it) } }.getOrNull() ?: -1; o.add(Outline(i.title ?: "", p, l)); if (l < 6) walk(i, l + 1); i = i.nextSibling } }; d.documentCatalog.documentOutline?.let { walk(it, 0) }; return o }
+    fun outline(d: PDDocument): List<Outline> { val o = ArrayList<Outline>(); fun walk(n: com.tom_roush.pdfbox.pdmodel.interactive.documentnavigation.outline.PDOutlineNode, l: Int) { var i = n.firstChild; while (i != null && o.size < 2000) { val p = runCatching { i!!.findDestinationPage(d)?.let { d.pages.indexOf(it) } }.getOrNull() ?: -1; o.add(Outline(i.title ?: "", p, l)); if (l < 6) walk(i, l + 1); i = i.nextSibling } }; d.documentCatalog.documentOutline?.let { walk(it, 0) }; return o }
 
     // ----- protection
     fun protect(f: File, open: String, owner: String, print: Boolean, copy: Boolean, edit: Boolean, out: File) = use(f) { d -> if (open.isBlank() && owner.isBlank()) fail("Enter a password first."); val ap = AccessPermission().apply { setCanPrint(print); setCanExtractContent(copy); setCanModify(edit); setCanAssembleDocument(edit); setCanModifyAnnotations(edit) }; d.protect(StandardProtectionPolicy(owner.ifBlank { open + System.nanoTime().toString(36) }, open, ap).apply { encryptionKeyLength = 256; isPreferAES = true }); save(d, out) }

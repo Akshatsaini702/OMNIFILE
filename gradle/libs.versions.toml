@@ -36,7 +36,7 @@ exifinterface = { module = "androidx.exifinterface:exifinterface", version = "1.
 serialization = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version = "1.7.3" }
 coroutines = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version = "1.9.0" }
 coroutines-play = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-play-services", version = "1.9.0" }
-pdfbox = { module = "com.tom-roussel:pdfbox-android", version = "2.0.27.0" }
+pdfbox = { module = "com.tom-roush:pdfbox-android", version = "2.0.27.0" }
 poi = { module = "org.apache.poi:poi", version.ref = "poi" }
 poi-ooxml = { module = "org.apache.poi:poi-ooxml", version.ref = "poi" }
 poi-scratchpad = { module = "org.apache.poi:poi-scratchpad", version.ref = "poi" }
