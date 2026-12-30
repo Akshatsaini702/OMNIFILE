@@ -20,7 +20,7 @@ boot() {
   T=60 adb shell content call --uri content://media --method scan_volume --arg external_primary > /dev/null; adb logcat -G 8M; say "ready"
 }
 alive() { [ "$(T=15 adb shell echo ok 2>/dev/null | tr -d '\r')" = ok ]; }
-GPU=${GPU:-swiftshader_indirect}; boot
+GPU=${GPU:-swangle_indirect}; boot
 for t in $(grep -oE '@Test fun [a-zA-Z_]+' uitest/src/androidTest/java/com/omnifile/uitest/AppTest.kt | awk '{print $3}'); do
   for try in 1 2; do
     alive || { [ $GPU = swiftshader_indirect ] && GPU=swangle_indirect || GPU=swiftshader_indirect; boot || { say "no emulator"; tail -5 out/emulator$N.txt >> out/run.txt; ./scripts/save-results.sh ui running; continue; }; }

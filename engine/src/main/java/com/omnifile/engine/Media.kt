@@ -31,6 +31,8 @@ object Ffmpeg {
         val v = i.streams.firstOrNull { it.type == "video" && it.allProperties?.optJSONObject("disposition")?.optInt("attached_pic") != 1 }; val a = i.streams.firstOrNull { it.type == "audio" }
         fun rate(s: String?) = s?.split('/')?.let { (it[0].toDoubleOrNull() ?: 0.0) / (it.getOrNull(1)?.toDoubleOrNull()?.takeIf { d -> d > 0 } ?: 1.0) } ?: 0.0
         val tags = LinkedHashMap<String, String>(); i.tags?.let { t -> t.keys().forEach { k -> tags[k.lowercase()] = t.optString(k) } }
+        // Ogg and Opus keep their tags on the sound track instead of the file.
+        a?.tags?.let { t -> t.keys().forEach { k -> tags.putIfAbsent(k.lowercase(), t.optString(k)) } }
         val rot = v?.allProperties?.optJSONArray("side_data_list")?.let { l -> (0 until l.length()).firstNotNullOfOrNull { l.optJSONObject(it)?.optInt("rotation", 0)?.takeIf { r -> r != 0 } } } ?: 0
         val w = v?.width?.toInt() ?: 0; val h = v?.height?.toInt() ?: 0
         MediaInfo(i.duration?.toDoubleOrNull() ?: 0.0, if (rot % 180 != 0) h else w, if (rot % 180 != 0) w else h, rate(v?.averageFrameRate), v?.codec, a?.codec, i.bitrate?.toLongOrNull() ?: 0, a?.sampleRate?.toIntOrNull() ?: 0, a?.allProperties?.optInt("channels") ?: 0, tags, rot)
@@ -48,7 +50,7 @@ object Media {
         val vp = out.extension == "webm"
         val tries = if (vp) listOf("VP9" to listOf("-c:v", "libvpx-vp9", "-b:v", "${kbps * 7 / 10}k", "-deadline", "realtime", "-cpu-used", "8", "-row-mt", "1", "-pix_fmt", "yuv420p")) else if (out.extension in setOf("mpg")) listOf("MPEG-2" to listOf("-c:v", "mpeg2video", "-b:v", "${kbps * 2}k")) else if (out.extension == "wmv") listOf("WMV 8" to listOf("-c:v", "wmv2", "-b:v", "${kbps * 2}k")) else if (out.extension == "ogv") listOf("Theora" to listOf("-c:v", "libtheora", "-b:v", "${kbps}k")) else listOf("H.264, hardware" to h264(kbps), "MPEG-4, software" to mpeg4(kbps))
         var err: Throwable? = null
-        for ((name, enc) in tries) try { out.delete(); Ffmpeg.run(pre + enc + post + out.path, secs, work, label); if (out.length() > 0 && Ffmpeg.probe(out)?.hasVideo == true) return name } catch (e: EngineException) { err = e }
+        for ((name, enc) in tries) try { out.delete(); Ffmpeg.run(pre + enc + post + out.path, secs, work, label); if (out.length() > 0 && Ffmpeg.probe(out)?.hasVideo == true) return name } catch (e: EngineException) { android.util.Log.w("route", "$name failed: ${e.cause?.message}"); err = e }
         throw err ?: EngineException("The video couldn't be encoded on this phone.")
     }
     private fun audioFor(ext: String, kbps: Int): List<String> = when (ext) {

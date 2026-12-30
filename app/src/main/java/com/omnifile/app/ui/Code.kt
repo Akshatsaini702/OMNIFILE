@@ -104,11 +104,13 @@ private fun assist(a: TextFieldValue, n: TextFieldValue, f: String): TextFieldVa
     fun jump(line: Int) { val i = tv.text.lineSequence().take(line - 1).sumOf { it.length + 1 }.coerceIn(0, tv.text.length); tv = tv.copy(selection = TextRange(i)); reveal(i) }
     fun next() { val q = find.orEmpty(); if (q.isBlank()) return; var i = tv.text.indexOf(q, tv.selection.end, true); if (i < 0) i = tv.text.indexOf(q, 0, true); if (i >= 0) { tv = tv.copy(selection = TextRange(i, i + q.length)); reveal(i) } else vm.toast = "Not found" }
     BackHandler { if (preview) preview = false else if (dirty) sheet = "leave" else onBack() }
+    // A new object whenever the colours change; the text field only repaints for a new transformation.
+    val paint = remember(colors, colorOf) { VisualTransformation { t -> TransformedText(shifted(t.text, colors, colorOf), OffsetMapping.Identity) } }
     val size = pf.codeSize; val match = remember(tv.selection, tv.text) { if (prose) null else bracket(tv.text, tv.selection.start) }
     Table(under = {
         if (err != null) Broken(err!!, Modifier.align(Alignment.Center)) else if (src == null) Loading() else if (preview) {
             val css = "body{padding:96px 18px 150px!important;color:${hex(o.p.ink)};background:transparent}a{color:${hex(o.p.accent)}}pre,code{background:${hex(o.p.solid)}!important}"; val page = remember(tv.text, css) { when (f.id) { "md" -> Markdown.page(file.name, Markdown.toHtml(tv.text)).replace("</head>", "<style>$css</style></head>"); "svg" -> "<body style='margin:0;display:grid;place-items:center;height:100vh'>${tv.text}</body>"; else -> tv.text } }
-            AndroidView({ c -> WebView(c).apply { settings.javaScriptEnabled = false; settings.allowFileAccess = false; settings.allowContentAccess = false; settings.blockNetworkLoads = true; if (f.id != "html") setBackgroundColor(0) } }, Modifier.fillMaxSize()) { w -> if (w.tag != page) { w.tag = page; w.loadDataWithBaseURL(null, page, "text/html", "utf-8", null) } }
+            AndroidView({ c -> WebView(c).apply { setLayerType(android.view.View.LAYER_TYPE_HARDWARE, null); settings.javaScriptEnabled = false; settings.allowFileAccess = false; settings.allowContentAccess = false; settings.blockNetworkLoads = true; if (f.id != "html") setBackgroundColor(0) } }, Modifier.fillMaxSize()) { w -> if (w.tag != page) { w.tag = page; w.loadDataWithBaseURL(null, page, "text/html", "utf-8", null) } }
         } else Row(Modifier.fillMaxSize().imePadding().verticalScroll(sc).padding(top = topPad() + if (find != null) 124.dp else 0.dp, bottom = 170.dp)) {
             val l = layout; val soft = o.p.ink2.copy(alpha = .75f); val bad = problem?.line; val gutter = with(dens) { ("${tv.text.count { it == '\n' } + 1}".length * size * .64f).sp.toDp() } + 22.dp
             Box(Modifier.width(gutter).height(with(dens) { (l?.size?.height ?: 0).toDp() }).drawBehind {
@@ -122,7 +124,7 @@ private fun assist(a: TextFieldValue, n: TextFieldValue, f: String): TextFieldVa
                     match?.let { (a, b) -> listOf(a, b).forEach { i -> if (i in 0 until len) { val r = x.getBoundingBox(i); drawRoundRect(o.p.accent.copy(alpha = .3f), r.topLeft, r.size, CornerRadius(4f)) } } }
                     find?.takeIf { it.isNotBlank() }?.let { q -> var i = tv.text.indexOf(q, 0, true); var n = 0; while (i >= 0 && n++ < 300) { drawPath(x.getPathForRange(i, i + q.length), Color(0x66FFD02E)); i = tv.text.indexOf(q, i + q.length, true) } }
                     bad?.let { ln -> val s = tv.text.lineSequence().take(ln - 1).sumOf { it.length + 1 }.coerceAtMost(len); val k = x.getLineForOffset(s); drawRect(o.p.danger.copy(alpha = .16f), Offset(0f, x.getLineTop(k)), Size(this.size.width, x.getLineBottom(k) - x.getLineTop(k))) }
-                }, textStyle = Type.body.copy(fontFamily = if (prose) Sans else Mono, fontSize = size.sp, lineHeight = (size * 1.55f).sp, color = o.p.ink), cursorBrush = SolidColor(o.p.accent), onTextLayout = { layout = it }, visualTransformation = { t -> TransformedText(shifted(t.text, colors, colorOf), OffsetMapping.Identity) }, keyboardOptions = KeyboardOptions(capitalization = if (prose) KeyboardCapitalization.Sentences else KeyboardCapitalization.None, autoCorrectEnabled = prose))
+                }, textStyle = Type.body.copy(fontFamily = if (prose) Sans else Mono, fontSize = size.sp, lineHeight = (size * 1.55f).sp, color = o.p.ink), cursorBrush = SolidColor(o.p.accent), onTextLayout = { layout = it }, visualTransformation = paint, keyboardOptions = KeyboardOptions(capitalization = if (prose) KeyboardCapitalization.Sentences else KeyboardCapitalization.None, autoCorrectEnabled = prose))
             }
         }
     }, over = {

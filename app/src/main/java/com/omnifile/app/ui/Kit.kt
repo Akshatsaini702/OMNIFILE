@@ -127,7 +127,8 @@ data class Tool(val id: String, val name: String, val icon: ImageVector)
 
 @Composable fun EditorBar(title: String, detail: String, modifier: Modifier = Modifier, onBack: () -> Unit, undo: (() -> Unit)? = null, redo: (() -> Unit)? = null, canUndo: Boolean = false, canRedo: Boolean = false, save: String? = null, saving: Boolean = false, onSave: () -> Unit = {}, more: (() -> Unit)? = null) = Row(modifier.statusBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp).fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) { val o = omni; val h = LocalHaptics.current
     RoundGlass(Ic.back, "Back", true, 50.dp, onClick = onBack)
-    Column(Modifier.weight(1f).height(50.dp).liquidGlass(25.dp).padding(horizontal = 15.dp), Arrangement.Center) { Txt(title, Type.name.copy(fontSize = 15.sp, lineHeight = 18.sp), lines = 1); if (detail.isNotEmpty()) Txt(detail, Type.detail.copy(fontSize = 12.sp, lineHeight = 15.sp), if (o.p.dark) o.p.ink.copy(alpha = .78f) else o.p.ink2, lines = 1) }
+    // On a phone the unsaved state needs the room, and the name was on screen before the first change.
+    if (save != null && androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 480) Spacer(Modifier.weight(1f)) else Column(Modifier.weight(1f).height(50.dp).liquidGlass(25.dp).padding(horizontal = 15.dp), Arrangement.Center) { Txt(title, Type.name.copy(fontSize = 15.sp, lineHeight = 18.sp), lines = 1); if (detail.isNotEmpty()) Txt(detail, Type.detail.copy(fontSize = 12.sp, lineHeight = 15.sp), if (o.p.dark) o.p.ink.copy(alpha = .78f) else o.p.ink2, lines = 1) }
     if (undo != null || more != null) Row(Modifier.height(50.dp).liquidGlass(25.dp).padding(horizontal = 3.dp), verticalAlignment = Alignment.CenterVertically) {
         @Composable fun b(i: ImageVector, d: String, on: Boolean, f: () -> Unit) = Box(Modifier.size(40.dp, 48.dp).alpha(if (on) 1f else .38f).press(on) { h.tick(Haptics.Group.EDIT); f() }, Alignment.Center) { Glyph(i, d) }
         undo?.let { b(Ic.undo, "Undo", canUndo, it) }; redo?.let { b(Ic.redo, "Redo", canRedo, it) }; more?.let { b(Ic.more, "More", true, it) } }
@@ -144,4 +145,6 @@ val Highlights = listOf(0xFFFFE14D, 0xFF9BEA9F, 0xFF9CD0FF, 0xFFFFA8CD, 0xFFFFC2
 
 /** A full screen on the light table, with a backdrop that floating glass can bend. */
 @Composable fun Table(modifier: Modifier = Modifier, under: @Composable BoxScope.() -> Unit, over: @Composable BoxScope.() -> Unit = {}) { val b = rememberBackdrop(); val p = omni.p
-    Box(modifier.fillMaxSize()) { Box(Modifier.fillMaxSize().backdropSource(b).lightTable(p), content = under); CompositionLocalProvider(LocalBackdrop provides b) { over() } } }
+    Box(modifier.fillMaxSize()) { Box(Modifier.fillMaxSize().backdropSource(b).lightTable(p), content = under); TopFade(); CompositionLocalProvider(LocalBackdrop provides b) { over() } } }
+/** Keeps the clock and battery readable when content scrolls beneath them. */
+@Composable private fun BoxScope.TopFade() { val p = omni.p; val h = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 10.dp; Box(Modifier.align(Alignment.TopCenter).fillMaxWidth().height(h).background(Brush.verticalGradient(0f to p.bg.copy(alpha = .94f), .62f to p.bg.copy(alpha = .8f), 1f to p.bg.copy(alpha = 0f)))) }
