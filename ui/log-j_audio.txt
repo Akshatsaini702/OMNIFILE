@@ -1,0 +1,9 @@
+--------- beginning of main
+12-31 14:16:56.077 12970 12988 I TestRunner: run started: 1 tests
+12-31 14:16:56.077 12970 12988 I TestRunner: started: j_audio(com.omnifile.uitest.AppTest)
+12-31 14:16:58.783 13018 13018 I Choreographer: Skipped 135 frames!  The application may be doing too much work on its main thread.
+12-31 14:17:11.014  1671  1671 I Choreographer: Skipped 31 frames!  The application may be doing too much work on its main thread.
+12-31 14:17:15.774 13018 13018 I Choreographer: Skipped 43 frames!  The application may be doing too much work on its main thread.
+12-31 14:17:15.821   906   906 I Choreographer: Skipped 34 frames!  The application may be doing too much work on its main thread.
+12-31 14:17:20.211 12970 12988 I TestRunner: finished: j_audio(com.omnifile.uitest.AppTest)
+12-31 14:17:20.213 12970 12988 I TestRunner: run finished: 1 tests, 0 failed, 0 ignored
