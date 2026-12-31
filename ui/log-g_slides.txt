@@ -1,0 +1,7 @@
+--------- beginning of main
+12-31 14:14:55.727 11595 11613 I TestRunner: run started: 1 tests
+12-31 14:14:55.728 11595 11613 I TestRunner: started: g_slides(com.omnifile.uitest.AppTest)
+12-31 14:14:58.391 11642 11642 I Choreographer: Skipped 131 frames!  The application may be doing too much work on its main thread.
+12-31 14:15:11.380 11642 11642 I Choreographer: Skipped 38 frames!  The application may be doing too much work on its main thread.
+12-31 14:15:13.234 11595 11613 I TestRunner: finished: g_slides(com.omnifile.uitest.AppTest)
+12-31 14:15:13.236 11595 11613 I TestRunner: run finished: 1 tests, 0 failed, 0 ignored
