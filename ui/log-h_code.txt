@@ -1,0 +1,6 @@
+--------- beginning of main
+12-31 14:15:21.434 11786 11804 I TestRunner: run started: 1 tests
+12-31 14:15:21.435 11786 11804 I TestRunner: started: h_code(com.omnifile.uitest.AppTest)
+12-31 14:15:23.752 11835 11835 I Choreographer: Skipped 111 frames!  The application may be doing too much work on its main thread.
+12-31 14:15:39.421 11786 11804 I TestRunner: finished: h_code(com.omnifile.uitest.AppTest)
+12-31 14:15:39.423 11786 11804 I TestRunner: run finished: 1 tests, 0 failed, 0 ignored

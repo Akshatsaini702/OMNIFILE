@@ -20,3 +20,5 @@
 14:14:48   passed
 14:14:55 test g_slides, try 1
 14:15:14   passed
+14:15:21 test h_code, try 1
+14:15:40   passed
