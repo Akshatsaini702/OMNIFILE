@@ -1,0 +1,7 @@
+--------- beginning of main
+12-31 14:12:12.765 10834 10852 I TestRunner: run started: 1 tests
+12-31 14:12:12.766 10834 10852 I TestRunner: started: d_imageSelect(com.omnifile.uitest.AppTest)
+12-31 14:12:15.651 10885 10885 I Choreographer: Skipped 130 frames!  The application may be doing too much work on its main thread.
+12-31 14:12:27.036 10834 10852 I TestRunner: stale copy: Select was there after asking the app again
+12-31 14:13:10.611 10834 10852 I TestRunner: finished: d_imageSelect(com.omnifile.uitest.AppTest)
+12-31 14:13:10.613 10834 10852 I TestRunner: run finished: 1 tests, 0 failed, 0 ignored

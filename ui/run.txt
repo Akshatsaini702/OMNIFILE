@@ -12,3 +12,5 @@
 14:10:24   passed
 14:10:31 test d_imageEditing, try 1
 14:12:05   passed
+14:12:12 test d_imageSelect, try 1
+14:13:11   passed
