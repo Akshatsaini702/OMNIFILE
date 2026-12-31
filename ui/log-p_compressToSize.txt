@@ -1,0 +1,6 @@
+--------- beginning of main
+12-31 14:26:26.994 14807 14825 I TestRunner: run started: 1 tests
+12-31 14:26:26.995 14807 14825 I TestRunner: started: p_compressToSize(com.omnifile.uitest.AppTest)
+12-31 14:26:28.175 14856 14856 I Choreographer: Skipped 41 frames!  The application may be doing too much work on its main thread.
+12-31 14:26:39.678 14807 14825 I TestRunner: finished: p_compressToSize(com.omnifile.uitest.AppTest)
+12-31 14:26:39.681 14807 14825 I TestRunner: run finished: 1 tests, 0 failed, 0 ignored

@@ -38,3 +38,5 @@
 14:25:50   passed
 14:26:06 test p_compress, try 1
 14:26:18   passed
+14:26:26 test p_compressToSize, try 1
+14:26:40   passed
