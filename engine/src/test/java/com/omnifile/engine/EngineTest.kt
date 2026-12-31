@@ -110,5 +110,8 @@ class EngineTest {
         fun say(n: String) = com.tom_roush.pdfbox.pdmodel.PDDocument.load(java.io.File(dir, n)).use { PdfHealth.report(PdfHealth.pages(it)) }
         assertEquals("The file was rebuilt. No missing content was found.", say("broken/Broken 1 - wrong index.pdf")); assertEquals("The file was rebuilt. No missing content was found.", say("broken/Broken 2 - end missing.pdf"))
         assertNull(say("broken/Broken 3 - cut in half.pdf")); assertEquals("The file was rebuilt, but not everything could be saved. Page 2 is blank, because the contents were destroyed.", say("broken/Broken 4 - page 2 damaged.pdf"))
+        // The damaged page is written out clean, so other tools can work on the repaired file.
+        val o = java.io.File.createTempFile("mend", ".pdf"); com.tom_roush.pdfbox.pdmodel.PDDocument.load(java.io.File(dir, "broken/Broken 4 - page 2 damaged.pdf")).use { PdfHealth.mend(it); it.save(o) }
+        com.tom_roush.pdfbox.pdmodel.PDDocument.load(o).use { d -> assertTrue(PdfHealth.pages(d).all { it == PdfHealth.State.FINE }); assertEquals(0, d.getPage(1).contents.use { it.readBytes() }.count { it > 32 }); assertTrue(d.getPage(0).contents.use { it.readBytes() }.size > 500) }; o.delete()
         java.io.File(dir, "samples").listFiles()!!.filter { it.extension == "pdf" && it.name != "Locked.pdf" }.forEach { assertEquals(it.name, "The file was rebuilt. No missing content was found.", say("samples/" + it.name)) } }
 }
