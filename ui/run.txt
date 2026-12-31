@@ -42,3 +42,5 @@
 14:26:40   passed
 14:26:50 test p_nameFiles, try 1
 14:27:50   passed
+14:27:59 test q_passwordsStayPrivate, try 1
+14:28:11   passed
