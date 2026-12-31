@@ -36,3 +36,5 @@
 14:20:05   passed
 14:20:13 test o_themes, try 1
 14:25:50   passed
+14:26:06 test p_compress, try 1
+14:26:18   passed
