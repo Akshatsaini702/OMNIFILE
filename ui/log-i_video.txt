@@ -1,0 +1,22 @@
+--------- beginning of main
+12-31 14:15:47.736 12038 12056 I TestRunner: run started: 1 tests
+12-31 14:15:47.737 12038 12056 I TestRunner: started: i_video(com.omnifile.uitest.AppTest)
+12-31 14:15:50.873 12090 12090 I Choreographer: Skipped 130 frames!  The application may be doing too much work on its main thread.
+12-31 14:15:52.494 12090 12090 I Choreographer: Skipped 42 frames!  The application may be doing too much work on its main thread.
+12-31 14:15:57.630 12090 12090 I Choreographer: Skipped 35 frames!  The application may be doing too much work on its main thread.
+12-31 14:16:12.398  1671  1671 I Choreographer: Skipped 43 frames!  The application may be doing too much work on its main thread.
+12-31 14:16:16.269 12090 12090 I Choreographer: Skipped 38 frames!  The application may be doing too much work on its main thread.
+12-31 14:16:20.414  1671  1671 I Choreographer: Skipped 31 frames!  The application may be doing too much work on its main thread.
+12-31 14:16:21.177  1671  1671 I Choreographer: Skipped 43 frames!  The application may be doing too much work on its main thread.
+12-31 14:16:26.142 12090 12090 I Choreographer: Skipped 48 frames!  The application may be doing too much work on its main thread.
+12-31 14:16:26.767 12090 12090 I Choreographer: Skipped 36 frames!  The application may be doing too much work on its main thread.
+12-31 14:16:27.943 12090 12090 I Choreographer: Skipped 52 frames!  The application may be doing too much work on its main thread.
+12-31 14:16:28.450   906   906 I Choreographer: Skipped 84 frames!  The application may be doing too much work on its main thread.
+12-31 14:16:28.581 12090 12090 I Choreographer: Skipped 36 frames!  The application may be doing too much work on its main thread.
+12-31 14:16:37.418 12090 12090 I Choreographer: Skipped 35 frames!  The application may be doing too much work on its main thread.
+12-31 14:16:39.219   906   906 I Choreographer: Skipped 67 frames!  The application may be doing too much work on its main thread.
+12-31 14:16:40.161 12090 12090 I Choreographer: Skipped 30 frames!  The application may be doing too much work on its main thread.
+12-31 14:16:40.213   906   906 I Choreographer: Skipped 59 frames!  The application may be doing too much work on its main thread.
+12-31 14:16:41.184 12090 12090 I Choreographer: Skipped 31 frames!  The application may be doing too much work on its main thread.
+12-31 14:16:47.323 12038 12056 I TestRunner: finished: i_video(com.omnifile.uitest.AppTest)
+12-31 14:16:47.324 12038 12056 I TestRunner: run finished: 1 tests, 0 failed, 0 ignored
