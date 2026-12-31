@@ -61,6 +61,8 @@ import javax.inject.Singleton
 @Module @InstallIn(SingletonComponent::class) object AppModule { @Provides @Singleton fun haptics(@ApplicationContext c: android.content.Context) = Haptics(c) }
 
 /** App-wide state: what is open, what is selected, and the way to every repository. */
+/** A question about what a new file should be called. */
+class NameAsk(val base: String, val ext: String, val answer: CompletableDeferred<String?> = CompletableDeferred())
 @HiltViewModel class AppVm @Inject constructor(val files: FileRepo, val tasks: Tasks, val prefs: PrefStore, val recents: RecentDao, val haptics: Haptics) : ViewModel() {
     val recent = recents.all().map { l -> withContext(Dispatchers.IO) { l.filter { File(it.path).exists() } } }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
     val work = tasks.all.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
@@ -74,6 +76,11 @@ import javax.inject.Singleton
     init { viewModelScope.launch { prefs.state.filterNotNull().collect { haptics.prefs = it } }; viewModelScope.launch { delay(1500); tasks.recover() } }
     /** Runs something that can fail and says why in plain words when it does. */
     fun attempt(label: String? = null, b: suspend () -> Unit) = viewModelScope.launch { busy = label; try { b() } catch (e: CancellationException) { throw e } catch (e: Throwable) { haptics.failed(); toast = if (e is EngineException || e is NeedsPassword) e.message else "Something went wrong: ${e.message ?: e.javaClass.simpleName}"; android.util.Log.w("OmniFile", e) } finally { busy = null } }
+    var naming by mutableStateOf<NameAsk?>(null); private set
+    /** Asks what to call a new file, starting from a sensible name. Returns it with its ending, or null when the person changed their mind. */
+    suspend fun name(base: String, ext: String): String? { naming?.answer?.complete(null); val q = NameAsk(base, ext); naming = q; return try { q.answer.await() } finally { if (naming === q) naming = null } }
+    /** Asks for a name, then makes a new file in Download/OmniFile with it. */
+    fun make(label: String?, base: String, ext: String, b: suspend (File) -> Unit) = viewModelScope.launch { val n = name(base, ext) ?: return@launch; attempt(label) { val x = Names.free(files.outDir, n.removeSuffix(".$ext"), ext); b(x); files.scan(listOf(x)); haptics.done() } }
     fun openUri(u: Uri) = attempt("Opening") { val f = files.import(u); open(f) }
     fun open(f: File) { haptics.select(Haptics.Group.FILES); go("open/" + Uri.encode(f.path)) }
     fun tool(id: String, inputs: List<File> = emptyList()) { picked = inputs.map { JobInput(it.path, it.name) }; go("tool/$id") }
@@ -129,6 +136,7 @@ private val SCREENS = TABS + "settings"
     } }
     CompositionLocalProvider(LocalBackdrop provides under) {
     Sheets(sheets)
+    vm.naming?.let { q -> key(q) { Prompt("Name the file", q.base, "File name", "Save", select = q.base.length, note = if (q.ext.isEmpty()) null else "It will end in .${q.ext}", onNo = { q.answer.complete(null) }) { v -> val n = Names.typed(v, q.ext); if (n == null) vm.toast = "Type a name with at least one letter or number." else q.answer.complete(if (q.ext.isEmpty()) n else "$n.${q.ext}") } } }
     vm.busy?.let { Box(Modifier.fillMaxSize(), Alignment.Center) { Box(Modifier.size(170.dp, 130.dp).liquidGlass(28.dp, true)) { Loading(it) } } }
     vm.toast?.let { m -> val am = androidx.compose.ui.platform.LocalAccessibilityManager.current; LaunchedEffect(m) { val t = 3200L + m.length * 40L; delay(am?.calculateRecommendedTimeoutMillis(t, containsText = true) ?: t); vm.toast = null } }
     Box(Modifier.fillMaxSize().padding(horizontal = 20.dp).statusBarsPadding().padding(top = 10.dp), Alignment.TopCenter) { AnimatedVisibility(vm.toast != null, enter = slideInVertically(o.open()) { -it * 2 } + fadeIn(), exit = slideOutVertically { -it * 2 } + fadeOut()) { var last by remember { mutableStateOf("") }; vm.toast?.let { last = it }; Box(Modifier.widthIn(max = 520.dp).semantics { liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite }.liquidGlass(24.dp, true).press { vm.toast = null }.padding(horizontal = 20.dp, vertical = 14.dp)) { Txt(last, Type.name.copy(fontSize = androidx.compose.ui.unit.TextUnit(15f, androidx.compose.ui.unit.TextUnitType.Sp))) } } }

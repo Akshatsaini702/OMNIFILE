@@ -25,7 +25,7 @@ groups = OrderedDict()
 for r in rows: groups.setdefault(r[4], []).append(r)
 count = defaultdict(int)
 for r in rows: count[status(r)] += 1
-out = ['# Format support', '', 'Version 0.10.1. Written by `scripts/format-matrix.py` from the app\'s own format table and the last emulator run, so it can\'t drift from the code.', '',
+out = ['# Format support', '', 'Version 0.11.0. Written by `scripts/format-matrix.py` from the app\'s own format table and the last emulator run, so it can\'t drift from the code.', '',
  '| Status | Meaning | Formats |', '|---|---|---|',
  f'| Verified | A real sample was opened on the Android 14 emulator, and the format is offered for viewing and editing without a known gap | {count["Verified"]} |',
  f'| Partial | A real sample was opened, but viewing or editing is limited. The last column says how | {count["Partial"]} |',

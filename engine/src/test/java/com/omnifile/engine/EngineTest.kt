@@ -114,4 +114,10 @@ class EngineTest {
         val o = java.io.File.createTempFile("mend", ".pdf"); com.tom_roush.pdfbox.pdmodel.PDDocument.load(java.io.File(dir, "broken/Broken 4 - page 2 damaged.pdf")).use { PdfHealth.mend(it); it.save(o) }
         com.tom_roush.pdfbox.pdmodel.PDDocument.load(o).use { d -> assertTrue(PdfHealth.pages(d).all { it == PdfHealth.State.FINE }); assertEquals(0, d.getPage(1).contents.use { it.readBytes() }.count { it > 32 }); assertTrue(d.getPage(0).contents.use { it.readBytes() }.size > 500) }; o.delete()
         java.io.File(dir, "samples").listFiles()!!.filter { it.extension == "pdf" && it.name != "Locked.pdf" }.forEach { assertEquals(it.name, "The file was rebuilt. No missing content was found.", say("samples/" + it.name)) } }
+
+    @Test fun chosenNamesAreSafeAndNumbered() {
+        assertEquals("Trip", Names.typed(" Trip.PDF ", "pdf")); assertEquals("Trip.jpg", Names.typed("Trip.jpg", "pdf")); assertEquals("Report v1.2", Names.typed("Report v1.2", "pdf")); assertEquals("मेरी फ़ाइल", Names.typed("मेरी फ़ाइल", "pdf"))
+        assertEquals("_.._secret", Names.typed("../../secret", "pdf")!!.let { if (it.contains('/')) "unsafe" else it }); assertNull(Names.typed(" .. ", "pdf")); assertNull(Names.typed(".pdf", "pdf")); assertTrue(Names.typed("न".repeat(300), "pdf")!!.toByteArray().size <= 200)
+        assertEquals(listOf("Trip" to "pdf"), Names.chosen("Trip", listOf("Lab small.pdf" to false))); assertEquals(listOf("Trip" to "tar.gz"), Names.chosen("Trip.tar.gz", listOf("Archive.tar.gz" to false))); assertEquals(listOf("Trip" to ""), Names.chosen("Trip", listOf("photos.old" to true)))
+        assertEquals("Trip 01" to "jpg", Names.chosen("Trip", List(12) { "p$it.jpg" to false })[0]); assertEquals(listOf("Lab small" to "pdf"), Names.chosen(null, listOf("Lab small.pdf" to false))) }
 }

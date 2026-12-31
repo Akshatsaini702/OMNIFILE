@@ -193,8 +193,8 @@ private class ImageState(val vm: AppVm, val file: File) {
         if (key.slow) delay(30)
         s.small[l.id] = Triple(src, key, withContext(Dispatchers.Default) { val m = maxOf(src.width, src.height); val b = if (m > 1500) Bitmap.createScaledBitmap(src, (src.width * 1500f / m).toInt().coerceAtLeast(1), (src.height * 1500f / m).toInt().coerceAtLeast(1), true) else src; if (key.slow) slow(b, key) else b })
     } } }
-    fun export(to: String, q: Int, over: Boolean) { scope.launch { saving = true
-        try { val t = vm.files.saveAs(file, if (over) file.name else Names.base(file.name) + " edited.$to", over) { d -> Images.encode(s.full(), to, q, d, Work(vm.files.work)); if (to in Images.EXIF_OUT) Images.copyExif(file, d) }; s.first = s.pic; vm.haptics.done(); vm.toast = "Saved as ${t.name}." }
+    fun export(to: String, q: Int, over: Boolean) { scope.launch { val n = if (over) file.name else vm.name(Names.base(file.name) + " edited", to) ?: return@launch; saving = true
+        try { val t = vm.files.saveAs(file, n, over) { d -> Images.encode(s.full(), to, q, d, Work(vm.files.work)); if (to in Images.EXIF_OUT) Images.copyExif(file, d) }; s.first = s.pic; vm.haptics.done(); vm.toast = "Saved as ${t.name}." }
         catch (e: Throwable) { if (e is CancellationException) throw e; vm.haptics.failed(); vm.toast = if (e is OutOfMemoryError) "There isn't enough memory for this many layers at full size." else e.message } finally { saving = false } } }
     BackHandler { if (s.tool != null) { s.tool = null; s.area = emptyList(); s.quad = null } else if (s.dirty) sheet = "leave" else onBack() }
     val overlay = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { u -> u?.let { vm.attempt("Adding") { val x = vm.files.import(it); val b = withContext(Dispatchers.IO) { Images.decode(x, Detector.detect(x).format.id, 2400) }; s.add(Layer(System.nanoTime(), Names.base(x.name).take(18), "image", b, w = .5f, ratio = b.height.toFloat() / b.width)); s.tool = "layers" } } }

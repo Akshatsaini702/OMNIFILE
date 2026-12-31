@@ -76,8 +76,8 @@ private class RichEdit(c: android.content.Context) : EditText(c) { var onSel: ((
     /** Structural edits: keep what was typed, remember the state for undo, change, redraw. */
     fun act(b: (Docx) -> Unit) { vm.attempt { pull(); undo.add(snapshot()); redo.clear(); b(doc!!); dirty = true; reload(); vm.haptics.select() } }
     fun step(from: MutableList<File>, to: MutableList<File>) { val f = from.removeLastOrNull() ?: return; vm.attempt { pull(); to.add(snapshot()); doc = Docx.open(f); dirty = true; reload() } }
-    fun save(over: Boolean, then: () -> Unit = {}) { focus?.clearFocus(); pull(); scope.launch { saving = true
-        try { val t = vm.files.saveAs(file, if (over) file.name else Names.base(file.name) + " edited." + file.extension.ifBlank { "docx" }, over) { doc!!.save(it) }; dirty = false; reload(); vm.haptics.done(); vm.toast = "Saved as ${t.name}."; then() }
+    fun save(over: Boolean, then: () -> Unit = {}) { focus?.clearFocus(); pull(); scope.launch { val n = if (over) file.name else vm.name(Names.base(file.name) + " edited", file.extension.ifBlank { "docx" }) ?: return@launch; saving = true
+        try { val t = vm.files.saveAs(file, n, over) { doc!!.save(it) }; dirty = false; reload(); vm.haptics.done(); vm.toast = "Saved as ${t.name}."; then() }
         catch (e: Throwable) { if (e is CancellationException) throw e; vm.haptics.failed(); vm.toast = e.message } finally { saving = false } } }
     fun leave() { dir.deleteRecursively(); onBack() }
     BackHandler { if (dirty) sheet = "leave" else leave() }
@@ -124,7 +124,7 @@ private class RichEdit(c: android.content.Context) : EditText(c) { var onSel: ((
         "more" -> Sheet(null, { sheet = null }) { LazyColumn(Modifier.heightIn(max = 560.dp)) { item {
             MenuRow("Find and replace", Ic.search) { sheet = "find" }; MenuRow("Page setup, header and footer", Ic.pages) { sheet = "page" }; if (doc?.comments?.isNotEmpty() == true) MenuRow("Comments", Ic.note, "${doc!!.comments.size}") { sheet = "comments" }
             SwitchRow("White paper", "Off uses the theme's background", paper) { v -> pull(); segs = split(doc!!); edits.clear(); focus = null; paper = v }; SlideRow("Text zoom", zoom, .7f..2f) { v -> if (Math.abs(v - zoom) > .04f) { pull(); segs = split(doc!!); edits.clear(); focus = null; zoom = v } }
-            MenuRow("Save as PDF", Ic.pdf) { sheet = null; vm.attempt("Making the PDF") { pull(); val x = Names.free(vm.files.outDir, Names.base(file.name), "pdf"); withContext(Dispatchers.IO) { DocSpans.toPdf(doc!!, x, Work(vm.files.work)); Validator.check(x, "pdf") }; vm.files.scan(listOf(x)); vm.haptics.done(); vm.open(x) } }
+            MenuRow("Save as PDF", Ic.pdf) { sheet = null; vm.make("Making the PDF", Names.base(file.name), "pdf") { x -> pull(); withContext(Dispatchers.IO) { DocSpans.toPdf(doc!!, x, Work(vm.files.work)); Validator.check(x, "pdf") }; vm.open(x) } }
             MenuRow("Print", Ic.print) { sheet = null; vm.attempt { pull(); val x = File(dir, "print.pdf"); withContext(Dispatchers.IO) { DocSpans.toPdf(doc!!, x, Work(vm.files.work)) }; (ctx.getSystemService(android.content.Context.PRINT_SERVICE) as android.print.PrintManager).print(file.name, FilePrint(x, file.name), null) } }
             ShareRows(vm, file) { sheet = null }; MenuRow("Details", Ic.info) { sheet = "info" }; Spacer(Modifier.height(14.dp)) } } }
     }

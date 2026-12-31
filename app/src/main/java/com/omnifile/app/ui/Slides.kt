@@ -56,8 +56,8 @@ import java.io.File
     fun snap() = File(dir, "u_${System.nanoTime()}.pptx").also { p!!.save(it) }
     fun act(g: (Pptx, String) -> Unit) { vm.attempt { lock.withLock { val s = withContext(Dispatchers.IO) { snap() }; g(p!!, slides[at]); undo.add(s) }; if (undo.size > 25) undo.removeAt(0); redo.clear(); dirty = true; v++; vm.haptics.select() } }
     fun step(a: MutableList<File>, b: MutableList<File>) { val f = a.removeLastOrNull() ?: return; vm.attempt { b.add(withContext(Dispatchers.IO) { snap() }); pp = withContext(Dispatchers.IO) { Pptx.open(f) }; sel = -1; at = at.coerceAtMost(pp!!.slides.lastIndex); v++; dirty = true } }
-    fun save(over: Boolean, then: () -> Unit = {}) { scope.launch { saving = true
-        try { val t = vm.files.saveAs(file, if (over) file.name else Names.base(file.name) + " edited." + file.extension.ifBlank { "pptx" }, over) { p!!.save(it) }; dirty = false; vm.haptics.done(); vm.toast = "Saved as ${t.name}."; then() }
+    fun save(over: Boolean, then: () -> Unit = {}) { scope.launch { val n = if (over) file.name else vm.name(Names.base(file.name) + " edited", file.extension.ifBlank { "pptx" }) ?: return@launch; saving = true
+        try { val t = vm.files.saveAs(file, n, over) { p!!.save(it) }; dirty = false; vm.haptics.done(); vm.toast = "Saved as ${t.name}."; then() }
         catch (e: Throwable) { if (e is CancellationException) throw e; vm.haptics.failed(); vm.toast = e.message } finally { saving = false } } }
     val pic = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { u -> u?.let { vm.attempt("Adding") {
         val f = vm.files.import(it); val b = withContext(Dispatchers.IO) { Images.decode(f, Detector.detect(f).format.id, 2000) }; val al = Images.hasAlpha(b); val by = java.io.ByteArrayOutputStream().also { x -> (if (al) b else Images.flatten(b)).compress(if (al) Bitmap.CompressFormat.PNG else Bitmap.CompressFormat.JPEG, 90, x) }.toByteArray()
@@ -97,7 +97,7 @@ import java.io.File
         "slide" -> Sheet("Slide ${at + 1}", { sheet = null }) { MenuRow("Duplicate", Ic.copy) { sheet = null; act { d, _ -> at = d.addSlide(at, at) } }; MenuRow("New slide after this", Ic.plus) { sheet = null; act { d, _ -> at = d.addSlide(at, null) } }; MenuRow("Move earlier", Ic.back, enabled = at > 0) { act { d, _ -> d.moveSlide(at, at - 1); at-- } }; MenuRow("Move later", Ic.next, enabled = at < slides.lastIndex) { act { d, _ -> d.moveSlide(at, at + 1); at++ } }; MenuRow("Delete", Ic.trash, color = o.p.danger, enabled = slides.size > 1) { sheet = null; act { d, _ -> d.removeSlide(at); at = at.coerceAtMost(d.slides.lastIndex); sel = -1 } }; Spacer(Modifier.height(14.dp)) }
         "notes" -> Sheet("Speaker notes", { sheet = null }) { Txt(p!!.notes(slides[at]).ifBlank { "This slide has no notes." }, modifier = Modifier.padding(22.dp)) }
         "info" -> InfoSheet(file, file.name, vm) { sheet = null }
-        "more" -> Sheet(null, { sheet = null }) { MenuRow("Save as PDF", Ic.pdf) { sheet = null; vm.attempt("Making the PDF") { val x = Names.free(vm.files.outDir, Names.base(file.name), "pdf"); withContext(Dispatchers.IO) { lock.withLock { DocSpans.slidesToPdf(p!!, x, Work(vm.files.work)) }; Validator.check(x, "pdf") }; vm.files.scan(listOf(x)); vm.haptics.done(); vm.open(x) } }; ShareRows(vm, file) { sheet = null }; MenuRow("Details", Ic.info) { sheet = "info" }; Spacer(Modifier.height(14.dp)) }
+        "more" -> Sheet(null, { sheet = null }) { MenuRow("Save as PDF", Ic.pdf) { sheet = null; vm.make("Making the PDF", Names.base(file.name), "pdf") { x -> withContext(Dispatchers.IO) { lock.withLock { DocSpans.slidesToPdf(p!!, x, Work(vm.files.work)) }; Validator.check(x, "pdf") }; vm.open(x) } }; ShareRows(vm, file) { sheet = null }; MenuRow("Details", Ic.info) { sheet = "info" }; Spacer(Modifier.height(14.dp)) }
     }
 }
 
