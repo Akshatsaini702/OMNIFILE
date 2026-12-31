@@ -1,0 +1,21 @@
+--------- beginning of main
+12-31 14:20:13.257 14133 14151 I TestRunner: run started: 1 tests
+12-31 14:20:13.258 14133 14151 I TestRunner: started: o_themes(com.omnifile.uitest.AppTest)
+12-31 14:20:16.099 14181 14181 I Choreographer: Skipped 133 frames!  The application may be doing too much work on its main thread.
+12-31 14:20:17.854 14181 14181 I Choreographer: Skipped 52 frames!  The application may be doing too much work on its main thread.
+12-31 14:20:48.599 14133 14151 I TestRunner: stale copy: Obsidian Black was there after asking the app again
+12-31 14:21:26.774 14133 14151 I TestRunner: stale copy: Aurora was there after asking the app again
+12-31 14:21:34.225 14181 14181 I Choreographer: Skipped 30 frames!  The application may be doing too much work on its main thread.
+12-31 14:21:39.526 14181 14181 I Choreographer: Skipped 32 frames!  The application may be doing too much work on its main thread.
+12-31 14:21:49.275 14181 14181 I Choreographer: Skipped 32 frames!  The application may be doing too much work on its main thread.
+12-31 14:21:52.206 14181 14181 I Choreographer: Skipped 34 frames!  The application may be doing too much work on its main thread.
+12-31 14:22:16.948 14133 14151 I TestRunner: stale copy: Sunset was there after asking the app again
+12-31 14:22:23.267 14181 14181 I Choreographer: Skipped 31 frames!  The application may be doing too much work on its main thread.
+12-31 14:22:47.254 14181 14181 I Choreographer: Skipped 44 frames!  The application may be doing too much work on its main thread.
+12-31 14:22:55.149 14181 14181 I Choreographer: Skipped 30 frames!  The application may be doing too much work on its main thread.
+12-31 14:24:39.926 14181 14181 I Choreographer: Skipped 31 frames!  The application may be doing too much work on its main thread.
+12-31 14:24:40.970 14181 14181 I Choreographer: Skipped 34 frames!  The application may be doing too much work on its main thread.
+12-31 14:24:46.300 14181 14181 I Choreographer: Skipped 30 frames!  The application may be doing too much work on its main thread.
+12-31 14:25:02.127 14133 14151 I TestRunner: stale copy: Battery saver was there after asking the app again
+12-31 14:25:47.623 14133 14151 I TestRunner: finished: o_themes(com.omnifile.uitest.AppTest)
+12-31 14:25:47.628 14133 14151 I TestRunner: run finished: 1 tests, 0 failed, 0 ignored
