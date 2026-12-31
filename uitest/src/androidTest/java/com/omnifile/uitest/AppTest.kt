@@ -45,7 +45,7 @@ class AppTest {
         while (System.currentTimeMillis() < end) { d.wait(Until.findObject(By.text(t)), 2000)?.let { return it }; if (android.os.Build.VERSION.SDK_INT >= 34) inst.uiAutomation.clearCache() }
         shot("timeout"); alive("$t"); throw AssertionError("$t did not appear. " + seen())
     }
-    private fun type(field: String, text: String) { val o = d.wait(Until.findObject(By.clazz("android.widget.EditText")), 5000) ?: throw AssertionError("no field $field"); o.text = text; nap(300) }
+    private fun type(field: String, text: String) { for (i in 0 until 4) { fresh(); val o = d.wait(Until.findObject(By.clazz("android.widget.EditText")), 5000) ?: throw AssertionError("no field $field"); if (runCatching { o.text = text }.isSuccess) { nap(300); return }; nap(600) }; throw AssertionError("The field $field kept moving. " + seen()) }
     private fun screen(s: String) { sh("am start -W -n $pkg/.MainActivity --es screen $s"); nap(1100) }
     private fun open(n: String) { sh("am start -W -n $pkg/.MainActivity -a android.intent.action.VIEW -d file://$dir/${Uri.encode(n)}"); ready() }
     private fun drag(x0: Float, y0: Float, x1: Float, y1: Float, steps: Int = 24) { val w = d.displayWidth; val h = d.displayHeight; d.swipe((x0 * w).toInt(), (y0 * h).toInt(), (x1 * w).toInt(), (y1 * h).toInt(), steps); nap(500) }
@@ -98,7 +98,7 @@ class AppTest {
         assertTrue("Battery saver must turn the app dark. " + seen(), generateSequence(find("Dark")) { it.parent }.take(3).any { it.isSelected }); assertFalse("Battery saver must turn glass off. " + seen(), glassOn()) }
     @Test fun p_compress() { screen("tools"); tap("Compress"); nap(1200); shot("E0_compress"); screen("home"); open("clip.mp4"); nap(800); tap("More"); nap(500); shot("E0_video_more") }
     /** A real compression to a size, from the screen a person uses, with the report it ends in. */
-    @Test fun p_compressToSize() { open("River evening.jpg"); tap("More"); nap(500); shot("E1_menu"); tap("Compress"); nap(1200); shot("E1_compress"); tap("To a size"); nap(500); shot("E1_target"); type("Target size", "1"); nap(500); shot("E1_target"); all("Compress").maxByOrNull { it.visibleBounds.top }!!.click(); wait(Pattern.compile("Target (not )?reached.*"), 60000); nap(900); shot("E1_result"); assertTrue(has("Target reached")); assertTrue(files("River evening small").isNotEmpty()) }
+    @Test fun p_compressToSize() { open("River evening.jpg"); tap("More"); nap(500); shot("E1_menu"); tap("Compress"); nap(1200); shot("E1_compress"); tap("To a size"); nap(500); shot("E1_target"); type("Target size", "1"); nap(500); fresh(); assertEquals("1", d.findObjects(By.clazz("android.widget.EditText")).minByOrNull { it.visibleBounds.top }!!.text); shot("E1_target"); all("Compress").maxByOrNull { it.visibleBounds.top }!!.click(); wait(Pattern.compile("Target (not )?reached.*"), 60000); nap(900); shot("E1_result"); assertTrue(has("Target reached")); assertTrue(files("River evening small").isNotEmpty()) }
     /** A password typed into a tool must not be readable in the app's database, and the job must still work. */
     /** A name chosen in a tool, one chosen while saving, and changing one's mind. */
     @Test fun p_nameFiles() { open("River evening.jpg"); tap("More"); nap(500); tap("Compress"); nap(1200); fun field() = d.findObject(By.clazz("android.widget.EditText"))
