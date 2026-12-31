@@ -1,0 +1,15 @@
+--------- beginning of main
+12-31 14:10:31.596 10511 10529 I TestRunner: run started: 1 tests
+12-31 14:10:31.597 10511 10529 I TestRunner: started: d_imageEditing(com.omnifile.uitest.AppTest)
+12-31 14:10:34.817 10562 10562 I Choreographer: Skipped 141 frames!  The application may be doing too much work on its main thread.
+12-31 14:10:52.974  1671  1671 I Choreographer: Skipped 31 frames!  The application may be doing too much work on its main thread.
+12-31 14:11:13.927 10511 10529 I TestRunner: stale copy: Layers was there after asking the app again
+12-31 14:11:15.261 10562 10562 I Choreographer: Skipped 31 frames!  The application may be doing too much work on its main thread.
+12-31 14:11:58.786 10562 10562 I Choreographer: Skipped 35 frames!  The application may be doing too much work on its main thread.
+12-31 14:11:58.804  1671  1671 I Choreographer: Skipped 36 frames!  The application may be doing too much work on its main thread.
+12-31 14:11:59.481  1671  1671 I Choreographer: Skipped 39 frames!  The application may be doing too much work on its main thread.
+12-31 14:11:59.737 10562 10562 I Choreographer: Skipped 47 frames!  The application may be doing too much work on its main thread.
+12-31 14:12:02.963 10562 10562 I Choreographer: Skipped 41 frames!  The application may be doing too much work on its main thread.
+12-31 14:12:04.594 10562 10562 I Choreographer: Skipped 40 frames!  The application may be doing too much work on its main thread.
+12-31 14:12:05.179 10511 10529 I TestRunner: finished: d_imageEditing(com.omnifile.uitest.AppTest)
+12-31 14:12:05.180 10511 10529 I TestRunner: run finished: 1 tests, 0 failed, 0 ignored

@@ -10,3 +10,5 @@
 14:09:21   passed
 14:09:28 test c_pdfPagesAndForm, try 1
 14:10:24   passed
+14:10:31 test d_imageEditing, try 1
+14:12:05   passed
