@@ -1,0 +1,7 @@
+pdf 600 pages,764173 bytes,
+reverse 600 pages,424 ms,46 MB heap
+lossless 600 pages,1558 ms,35 MB heap
+packed to,571820 bytes,
+write 20000 rows,11173 ms,143 MB heap
+open, edit, save 20000 rows,7020 ms,151 MB heap
+workbook,557069 bytes,

@@ -1,0 +1,8 @@
+
+com.omnifile.engine.DeviceTest:................................
+
+Time: 288.188
+
+OK (32 tests)
+
+
