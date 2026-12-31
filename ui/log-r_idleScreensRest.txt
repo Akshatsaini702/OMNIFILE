@@ -1,0 +1,16 @@
+--------- beginning of main
+12-31 13:56:31.627  4583  4604 I TestRunner: run started: 1 tests
+12-31 13:56:31.628  4583  4604 I TestRunner: started: r_idleScreensRest(com.omnifile.uitest.AppTest)
+12-31 13:56:33.508  4630  4630 I Choreographer: Skipped 53 frames!  The application may be doing too much work on its main thread.
+12-31 13:56:59.149  4630  4630 I Choreographer: Skipped 45 frames!  The application may be doing too much work on its main thread.
+12-31 13:57:49.382  4630  4630 I Choreographer: Skipped 57 frames!  The application may be doing too much work on its main thread.
+12-31 13:59:48.931  1671  1671 I Choreographer: Skipped 36 frames!  The application may be doing too much work on its main thread.
+12-31 13:59:49.564  1671  1671 I Choreographer: Skipped 37 frames!  The application may be doing too much work on its main thread.
+12-31 13:59:49.634  4630  4630 I Choreographer: Skipped 36 frames!  The application may be doing too much work on its main thread.
+12-31 13:59:50.302  4630  4630 I Choreographer: Skipped 39 frames!  The application may be doing too much work on its main thread.
+12-31 13:59:51.859  4630  4630 I Choreographer: Skipped 30 frames!  The application may be doing too much work on its main thread.
+12-31 13:59:52.754  4630  4630 I Choreographer: Skipped 48 frames!  The application may be doing too much work on its main thread.
+12-31 13:59:54.040  1671  1671 I Choreographer: Skipped 266 frames!  The application may be doing too much work on its main thread.
+12-31 14:00:03.039  4583  4604 I TestRunner: idle.txt: home: 0 frames in 6 s files: 0 frames in 6 s tools: 0 frames in 6 s activity: 0 frames in 6 s PDF: 0 frames in 6 s PDF with a sheet: 0 frames in 6 s Word: 0 frames in 6 s Excel: 0 frames in 6 s PowerPoint: 0 frames in 6 s code: 0 frames in 6 s video, paused: 0 frames in 6 s sound, paused: 0 frames in 6 s picture: 0 frames in 6 s picture, adjusting: 0 frames in 6 s picture, cropping: 0 frames in 6 s picture with text: 0 frames in 6 s 
+12-31 14:00:03.111  4583  4604 I TestRunner: finished: r_idleScreensRest(com.omnifile.uitest.AppTest)
+12-31 14:00:03.113  4583  4604 I TestRunner: run finished: 1 tests, 0 failed, 0 ignored

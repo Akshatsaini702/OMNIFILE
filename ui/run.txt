@@ -1,0 +1,4 @@
+13:55:30 boot 1, gpu swangle_indirect
+13:56:31 ready
+13:56:31 test r_idleScreensRest, try 1
+14:00:03   passed
