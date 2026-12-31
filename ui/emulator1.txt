@@ -117,3 +117,11 @@ dlopen "libcuda.so" failed!
 Failed to call cuInit, cannot use nvidia cuvid decoder for h264 stream
 [h264 @ 0x561b580a7a80] no frame!
 [h264 @ 0x561b580a7a80] no frame!
+[h264 @ 0x561b6de4d600] no frame!
+[h264 @ 0x561b6de4d600] no frame!
+[h264 @ 0x561b58822000] no frame!
+[h264 @ 0x561b58822000] no frame!
+[h264 @ 0x561b4a4e1180] no frame!
+[h264 @ 0x561b4a4e1180] no frame!
+[h264 @ 0x561b58a56d00] no frame!
+[h264 @ 0x561b58a56d00] no frame!

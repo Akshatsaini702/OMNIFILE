@@ -1,0 +1,48 @@
+--------- beginning of main
+12-31 14:00:52.691  6450  6468 I TestRunner: run started: 1 tests
+12-31 14:00:52.692  6450  6468 I TestRunner: started: b_openEverySample(com.omnifile.uitest.AppTest)
+12-31 14:00:55.669  6503  6503 I Choreographer: Skipped 134 frames!  The application may be doing too much work on its main thread.
+12-31 14:00:56.976  6503  6503 I Choreographer: Skipped 32 frames!  The application may be doing too much work on its main thread.
+12-31 14:01:10.192  6503  6503 I Choreographer: Skipped 30 frames!  The application may be doing too much work on its main thread.
+12-31 14:01:15.421  6503  6503 I Choreographer: Skipped 31 frames!  The application may be doing too much work on its main thread.
+12-31 14:01:21.834  6503  6503 I Choreographer: Skipped 32 frames!  The application may be doing too much work on its main thread.
+12-31 14:01:42.243  6503  6503 I Choreographer: Skipped 39 frames!  The application may be doing too much work on its main thread.
+12-31 14:01:44.622  1671  1671 I Choreographer: Skipped 30 frames!  The application may be doing too much work on its main thread.
+12-31 14:02:06.934  6503  6503 I Choreographer: Skipped 32 frames!  The application may be doing too much work on its main thread.
+12-31 14:02:18.223  6503  6503 I Choreographer: Skipped 52 frames!  The application may be doing too much work on its main thread.
+12-31 14:02:23.405  6503  6503 I Choreographer: Skipped 33 frames!  The application may be doing too much work on its main thread.
+12-31 14:02:29.481  6503  6503 I Choreographer: Skipped 44 frames!  The application may be doing too much work on its main thread.
+12-31 14:02:41.787  6503  6503 I Choreographer: Skipped 30 frames!  The application may be doing too much work on its main thread.
+12-31 14:02:47.165  6503  6503 I Choreographer: Skipped 35 frames!  The application may be doing too much work on its main thread.
+12-31 14:02:52.841  6503  6503 I Choreographer: Skipped 30 frames!  The application may be doing too much work on its main thread.
+12-31 14:02:58.480  6503  6503 I Choreographer: Skipped 33 frames!  The application may be doing too much work on its main thread.
+12-31 14:03:15.317  6503  6503 I Choreographer: Skipped 33 frames!  The application may be doing too much work on its main thread.
+12-31 14:03:20.771  6503  6503 I Choreographer: Skipped 44 frames!  The application may be doing too much work on its main thread.
+12-31 14:03:37.798  6503  6503 I Choreographer: Skipped 40 frames!  The application may be doing too much work on its main thread.
+12-31 14:03:39.153   906   906 I Choreographer: Skipped 30 frames!  The application may be doing too much work on its main thread.
+12-31 14:03:48.894  6503  6503 I Choreographer: Skipped 35 frames!  The application may be doing too much work on its main thread.
+12-31 14:03:59.147  6503  6503 I Choreographer: Skipped 33 frames!  The application may be doing too much work on its main thread.
+12-31 14:04:05.958  6503  6503 I Choreographer: Skipped 32 frames!  The application may be doing too much work on its main thread.
+12-31 14:04:07.019   906   906 I Choreographer: Skipped 32 frames!  The application may be doing too much work on its main thread.
+12-31 14:04:16.017  6503  6503 I Choreographer: Skipped 31 frames!  The application may be doing too much work on its main thread.
+12-31 14:04:33.755  6503  6503 I Choreographer: Skipped 30 frames!  The application may be doing too much work on its main thread.
+12-31 14:04:45.112  6503  6503 I Choreographer: Skipped 32 frames!  The application may be doing too much work on its main thread.
+12-31 14:04:51.184  6503  6503 I Choreographer: Skipped 30 frames!  The application may be doing too much work on its main thread.
+12-31 14:04:57.061  6503  6503 I Choreographer: Skipped 32 frames!  The application may be doing too much work on its main thread.
+12-31 14:05:08.000  6503  6503 I Choreographer: Skipped 30 frames!  The application may be doing too much work on its main thread.
+12-31 14:05:58.467  6503  6503 I Choreographer: Skipped 30 frames!  The application may be doing too much work on its main thread.
+12-31 14:05:59.037  6503  6503 I Choreographer: Skipped 30 frames!  The application may be doing too much work on its main thread.
+12-31 14:06:04.814  6503  6503 I Choreographer: Skipped 42 frames!  The application may be doing too much work on its main thread.
+12-31 14:06:10.301  6503  6503 I Choreographer: Skipped 42 frames!  The application may be doing too much work on its main thread.
+12-31 14:06:32.990  6503  6503 I Choreographer: Skipped 30 frames!  The application may be doing too much work on its main thread.
+12-31 14:06:39.154  6503  6503 I Choreographer: Skipped 41 frames!  The application may be doing too much work on its main thread.
+12-31 14:06:44.521  6503  6503 I Choreographer: Skipped 36 frames!  The application may be doing too much work on its main thread.
+12-31 14:06:58.764  6503  6503 I Choreographer: Skipped 31 frames!  The application may be doing too much work on its main thread.
+12-31 14:07:15.363  6503  6503 I Choreographer: Skipped 42 frames!  The application may be doing too much work on its main thread.
+12-31 14:07:38.178  6503  6503 I Choreographer: Skipped 40 frames!  The application may be doing too much work on its main thread.
+12-31 14:07:55.971  6503  6503 I Choreographer: Skipped 32 frames!  The application may be doing too much work on its main thread.
+12-31 14:08:03.664   906   906 I Choreographer: Skipped 30 frames!  The application may be doing too much work on its main thread.
+12-31 14:08:22.135  6503  6503 I Choreographer: Skipped 41 frames!  The application may be doing too much work on its main thread.
+12-31 14:08:33.907  6450  6468 I TestRunner: open.txt: Application form.pdf: ok Book.epub: ok Club form.pdf: ok Lab manual LO.pdf: ok Lab manual.doc: ok Lab manual.docx: ok Lab manual.odt: ok Lab manual.rtf: ok Locked.pdf: ok Macro deck.pptm: ok Macro letter.docm: ok Main.kt: ok Marks.ods: ok Marks.xls: ok Marks.xlsx: ok Notes.md: ok Research paper.pdf: ok River evening.jpg: ok Sales chart.xlsx: ok Scanned page.pdf: ok Seminar.odp: ok Seminar.ppt: ok Seminar.pptx: ok backup.tar.gz: ok badge.svg: ok ball.gif: ok bars.png: ok broadcast.ts: ok broken.json: ok bundle.zip: ok catalog.xml: ok cinema.jp2: ok clip.mp4: ok config.yaml: ok cut.mov: ok disc.iso: ok favicon.ico: ok film.mkv: ok flash.flv: ok holiday.webp: ok letter.txt: ok library.db: ok logo.png: ok mail.eml: ok modern.avif: ok office.wmv: ok old.avi: ok packed.7z: ok page.html: ok people.csv: ok phone photo.heic: ok phone.3gp: ok plan.dxf: ok plot.py: ok portrait.jpg: ok poster.psd: ok print.tiff: ok pyramid.obj: ok pyramid.stl: ok raw.aac: ok receipt.png: ok records.json: ok scan.bmp: ok settings.toml: ok song.flac: ok song.m4a: ok song.mp3: ok song.ogg: ok song.opus: ok song.wav: ok song.wma: ok student.json: ok tune.aiff: ok tv.mpg: ok web.webm: ok 
+12-31 14:08:35.812  6450  6468 I TestRunner: finished: b_openEverySample(com.omnifile.uitest.AppTest)
+12-31 14:08:35.816  6450  6468 I TestRunner: run finished: 1 tests, 0 failed, 0 ignored
