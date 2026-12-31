@@ -1,6 +1,6 @@
 # Security
 
-Version 0.10.0. This lists every finding from the 0.9.0 audit that touches safety or data loss, what was done, and what still stands.
+Version 0.10.1. This lists every finding from the 0.9.0 audit that touches safety or data loss, what was done, and what still stands.
 
 **Read this first:** releases are still signed with a key that is public. Nobody but the owner can fix that. See finding 7.
 

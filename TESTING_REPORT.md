@@ -1,6 +1,6 @@
 # Test report
 
-Version 0.10.0, 30 December 2026.
+Version 0.10.1, 31 December 2026.
 
 **Tested on an Android 14 emulator only.** It has the screen shape of a Galaxy S24 FE but no graphics chip, vibration motor, camera or hardware video encoder. No physical phone was used.
 
@@ -8,8 +8,8 @@ Version 0.10.0, 30 December 2026.
 
 | Tests | Count | What they do |
 |---|---|---|
-| Plain JVM tests | 29 | Formulas, CSV, archives, hostile files, data formats |
-| Engine tests on the emulator | 31 | Work on real files, then reopen and check the results |
+| Plain JVM tests | 30 | Formulas, CSV, archives, hostile files, data formats |
+| Engine tests on the emulator | 32 | Work on real files, then reopen and check the results |
 | Screen tests on the emulator | 23 | Drive the finished release app from outside, as a person would |
 | Signing handover | 1 | Moves the finished APK to a throwaway key and checks it |
 
@@ -51,6 +51,7 @@ At 1 KB a file opens, but little of it can be recognised. PDF text is unreadable
 
 ## Faults these tests found, now fixed
 
+- Repair said "every page opens" for damaged PDFs whose pages came back blank. Found on a phone by the owner, fixed in 0.10.1.
 - WebM videos were written with colour settings that decoders reject. 0.9.0 very likely has the same fault.
 - Extreme compression could make a video larger than High did.
 - Very small sound targets produced silence.

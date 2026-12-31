@@ -1,6 +1,6 @@
 # Format support
 
-Version 0.10.0. Written by `scripts/format-matrix.py` from the app's own format table and the last emulator run, so it can't drift from the code.
+Version 0.10.1. Written by `scripts/format-matrix.py` from the app's own format table and the last emulator run, so it can't drift from the code.
 
 | Status | Meaning | Formats |
 |---|---|---|

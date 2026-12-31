@@ -1,4 +1,8 @@
-**Galaxy S24 FE and nearly every phone made since 2017: download the `arm64-v8a` APK.** `armeabi-v7a` is for older 32-bit phones, `x86_64` for emulators. Needs Android 10 or later. It installs over 0.9.0 and keeps your settings.
+**Galaxy S24 FE and nearly every phone made since 2017: download the `arm64-v8a` APK.** `armeabi-v7a` is for older 32-bit phones, `x86_64` for emulators. Needs Android 10 or later. It installs over earlier versions and keeps your settings.
+
+## Fixed in 0.10.1
+
+Repairing a badly damaged PDF now tells the truth. It names the pages that came back blank or incomplete, and refuses a file whose pages are all empty. Before, it said every page opened.
 
 ## New in 0.10.0
 
