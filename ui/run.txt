@@ -48,3 +48,4 @@
 14:28:52   passed
 14:29:03 test q_readText, try 1
 14:29:16   passed
+14:29:25 24 passed, failed: none
