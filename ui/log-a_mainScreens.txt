@@ -1,0 +1,11 @@
+--------- beginning of main
+12-31 14:00:05.281  6125  6143 I TestRunner: run started: 1 tests
+12-31 14:00:05.282  6125  6143 I TestRunner: started: a_mainScreens(com.omnifile.uitest.AppTest)
+12-31 14:00:06.206  6125  6143 I TestRunner: startup.txt: Starting: Intent { cmp=com.omnifile.app/.MainActivity } Status: ok LaunchState: COLD Activity: com.omnifile.app/.MainActivity TotalTime: 598 WaitTime: 600 Complete 
+12-31 14:00:06.981  6184  6184 I Choreographer: Skipped 41 frames!  The application may be doing too much work on its main thread.
+12-31 14:00:08.034  6184  6184 I Choreographer: Skipped 61 frames!  The application may be doing too much work on its main thread.
+12-31 14:00:19.027  6184  6184 I Choreographer: Skipped 37 frames!  The application may be doing too much work on its main thread.
+12-31 14:00:19.690  6184  6184 I Choreographer: Skipped 34 frames!  The application may be doing too much work on its main thread.
+12-31 14:00:42.139  6184  6184 I Choreographer: Skipped 32 frames!  The application may be doing too much work on its main thread.
+12-31 14:00:49.951  6125  6143 I TestRunner: finished: a_mainScreens(com.omnifile.uitest.AppTest)
+12-31 14:00:49.953  6125  6143 I TestRunner: run finished: 1 tests, 0 failed, 0 ignored
