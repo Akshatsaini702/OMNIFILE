@@ -104,4 +104,11 @@ class EngineTest {
     @Test fun palettePictures() { val w = 37; val h = 11; val px = IntArray(w * h) { listOf(0xFF102030.toInt(), 0xFFFFFFFF.toInt(), 0x80FF0000.toInt(), 0)[it * 7 % 4] }; val pal = IndexedPng.exact(px, 256)!!; assertEquals(4, pal.size); assertNull(IndexedPng.exact(IntArray(300) { it or (255 shl 24) }, 256))
         assertArrayEquals(px, readPng(IndexedPng.png(px, w, h, pal), w, h)); val many = IntArray(4000) { (255 shl 24) or (it * 977 and 0xffffff) }; assertTrue(IndexedPng.reduce(many, 16).size in 8..16); assertEquals(4000, readPng(IndexedPng.png(many, 100, 40, IndexedPng.reduce(many, 16)), 100, 40).size) }
     @Test fun passwordsAreNamedAsSecrets() { assertTrue(Jobs.SECRETS.containsAll(listOf("password", "open", "owner"))) }
+
+    /** A page whose contents are gone still opens, so repair has to look closer than that. */
+    @Test fun repairKnowsWhichPagesAreEmpty() { val dir = listOf(java.io.File("src/androidTest/assets"), java.io.File("engine/src/androidTest/assets")).first { it.isDirectory }
+        fun say(n: String) = com.tom_roush.pdfbox.pdmodel.PDDocument.load(java.io.File(dir, n)).use { PdfHealth.report(PdfHealth.pages(it)) }
+        assertEquals("The file was rebuilt. No missing content was found.", say("broken/Broken 1 - wrong index.pdf")); assertEquals("The file was rebuilt. No missing content was found.", say("broken/Broken 2 - end missing.pdf"))
+        assertNull(say("broken/Broken 3 - cut in half.pdf")); assertEquals("The file was rebuilt, but not everything could be saved. Page 2 is blank, because the contents were destroyed.", say("broken/Broken 4 - page 2 damaged.pdf"))
+        java.io.File(dir, "samples").listFiles()!!.filter { it.extension == "pdf" && it.name != "Locked.pdf" }.forEach { assertEquals(it.name, "The file was rebuilt. No missing content was found.", say("samples/" + it.name)) } }
 }
