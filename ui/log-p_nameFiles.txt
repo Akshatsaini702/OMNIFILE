@@ -1,0 +1,6 @@
+--------- beginning of main
+12-31 14:26:50.300 15033 15051 I TestRunner: run started: 1 tests
+12-31 14:26:50.301 15033 15051 I TestRunner: started: p_nameFiles(com.omnifile.uitest.AppTest)
+12-31 14:26:51.497 15082 15082 I Choreographer: Skipped 36 frames!  The application may be doing too much work on its main thread.
+12-31 14:27:48.552 15033 15051 I TestRunner: finished: p_nameFiles(com.omnifile.uitest.AppTest)
+12-31 14:27:48.555 15033 15051 I TestRunner: run finished: 1 tests, 0 failed, 0 ignored

@@ -40,3 +40,5 @@
 14:26:18   passed
 14:26:26 test p_compressToSize, try 1
 14:26:40   passed
+14:26:50 test p_nameFiles, try 1
+14:27:50   passed
