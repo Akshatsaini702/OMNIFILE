@@ -14,12 +14,16 @@ internal object PdfHealth {
     /** One state per page. A page that was always blank counts as fine. */
     fun pages(d: PDDocument): List<State> = d.pages.map { p -> runCatching { page(p.cosObject) }.getOrDefault(State.GONE) }
 
-    private fun page(p: COSDictionary): State {
+    /** Like [pages], and replaces each damaged drawing by the part that can still be read, so nothing later trips over the rest. */
+    fun mend(d: PDDocument): List<State> = d.pages.map { p -> val ink = ByteArrayOutputStream(); val s = runCatching { page(p.cosObject, ink) }.getOrDefault(State.GONE)
+        if (s != State.FINE) { val b = if (s == State.GONE) ByteArray(0) else ink.toByteArray(); val c = d.document.createCOSStream(); c.createOutputStream(COSName.FLATE_DECODE).use { it.write(b) }; p.cosObject.setItem(COSName.CONTENTS, c) }; s }
+
+    private fun page(p: COSDictionary, ink: ByteArrayOutputStream = ByteArrayOutputStream()): State {
         val item = p.getItem(COSName.CONTENTS) ?: return State.FINE
         val parts: List<COSBase?> = when (val c = p.getDictionaryObject(COSName.CONTENTS)) { null -> listOf(null); is COSArray -> List(c.size()) { c.getObject(it) }; else -> listOf(c) }
         if (item is COSNull) return State.FINE
-        var hurt = false; val ink = ByteArrayOutputStream()
-        for (x in parts) { if (x !is COSStream) { hurt = true; continue }; val (bytes, whole) = read(x); ink.write(bytes); ink.write('\n'.code); if (!whole) hurt = true }
+        var hurt = false
+        for (x in parts) { if (x !is COSStream) { hurt = true; continue }; val (all, whole) = read(x); val bytes = if (whole) all else all.copyOf(all.indexOfLast { it == 10.toByte() || it == 13.toByte() } + 1); ink.write(bytes); ink.write('\n'.code); if (!whole) hurt = true }
         return if (!hurt) State.FINE else if (DRAWS.containsMatchIn(String(ink.toByteArray(), Charsets.ISO_8859_1))) State.PART else State.GONE
     }
     /** Operators that put something on the paper: text, pictures, fills and lines. */

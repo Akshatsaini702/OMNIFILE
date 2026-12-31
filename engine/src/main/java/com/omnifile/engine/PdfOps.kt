@@ -275,7 +275,7 @@ if (header.isNotBlank()) c.drawText(s(header), w / 2, 28f, t); if (footer.isNotB
 
     // ----- rebuild
     fun repair(f: File, out: File, work: Work): Result { work.progress(null, "Rebuilding")
-        var left: List<PdfHealth.State> = emptyList(); val first = runCatching { PDDocument.load(f, "", MemoryUsageSetting.setupMixed(60_000_000L)).use { d -> if (d.isEncrypted) opened[d] = ""; if (d.numberOfPages == 0) error("empty"); left = PdfHealth.pages(d); if (PdfHealth.report(left) != null) save(d, out) }; if (PdfHealth.report(left) == null) fail("lost"); render(out) { r -> for (i in 0 until r.pageCount) pageBitmap(r, i, 20).recycle() } }
+        var left: List<PdfHealth.State> = emptyList(); val first = runCatching { PDDocument.load(f, "", MemoryUsageSetting.setupMixed(60_000_000L)).use { d -> if (d.isEncrypted) opened[d] = ""; if (d.numberOfPages == 0) error("empty"); left = PdfHealth.mend(d); if (PdfHealth.report(left) != null) save(d, out) }; if (PdfHealth.report(left) == null) fail("lost"); render(out) { r -> for (i in 0 until r.pageCount) pageBitmap(r, i, 20).recycle() } }
         if (first.isSuccess) return Result(listOf(out), PdfHealth.report(left)!!); out.delete()
         fail(if (left.isNotEmpty() && PdfHealth.report(left) == null) "This PDF can't be repaired. ${if (left.size == 1) "Its page is" else "All ${left.size} pages are"} blank, because the contents were destroyed. Your original is unchanged." else "This PDF is too damaged to rebuild. Your original is unchanged.") }
     fun images(f: File, dir: File, base: String, work: Work): Result = use(f) { d -> val seen = HashSet<COSBase>(); val out = ArrayList<File>()
