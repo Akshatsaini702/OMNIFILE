@@ -1,0 +1,8 @@
+--------- beginning of main
+12-31 14:19:26.573 13712 13730 I TestRunner: run started: 1 tests
+12-31 14:19:26.574 13712 13730 I TestRunner: started: m_largeText(com.omnifile.uitest.AppTest)
+12-31 14:19:27.650   906   906 I Choreographer: Skipped 48 frames!  The application may be doing too much work on its main thread.
+12-31 14:19:29.787 13771 13771 I Choreographer: Skipped 127 frames!  The application may be doing too much work on its main thread.
+12-31 14:19:35.256 13771 13771 I Choreographer: Skipped 31 frames!  The application may be doing too much work on its main thread.
+12-31 14:19:38.107 13712 13730 I TestRunner: finished: m_largeText(com.omnifile.uitest.AppTest)
+12-31 14:19:38.111 13712 13730 I TestRunner: run finished: 1 tests, 0 failed, 0 ignored
