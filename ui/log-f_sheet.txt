@@ -1,0 +1,10 @@
+--------- beginning of main
+12-31 14:13:58.117 11357 11375 I TestRunner: run started: 1 tests
+12-31 14:13:58.118 11357 11375 I TestRunner: started: f_sheet(com.omnifile.uitest.AppTest)
+12-31 14:14:01.138 11406 11406 I Choreographer: Skipped 146 frames!  The application may be doing too much work on its main thread.
+12-31 14:14:02.107 11406 11406 I Choreographer: Skipped 32 frames!  The application may be doing too much work on its main thread.
+12-31 14:14:34.423 11357 11375 I TestRunner: stale copy: Chart was there after asking the app again
+12-31 14:14:42.310 11406 11406 I Choreographer: Skipped 30 frames!  The application may be doing too much work on its main thread.
+12-31 14:14:45.261 11406 11406 I Choreographer: Skipped 39 frames!  The application may be doing too much work on its main thread.
+12-31 14:14:47.078 11357 11375 I TestRunner: finished: f_sheet(com.omnifile.uitest.AppTest)
+12-31 14:14:47.080 11357 11375 I TestRunner: run finished: 1 tests, 0 failed, 0 ignored
