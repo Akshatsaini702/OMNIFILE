@@ -1,0 +1,6 @@
+--------- beginning of main
+12-31 14:13:17.947 11112 11130 I TestRunner: run started: 1 tests
+12-31 14:13:17.948 11112 11130 I TestRunner: started: e_word(com.omnifile.uitest.AppTest)
+12-31 14:13:21.002 11160 11160 I Choreographer: Skipped 149 frames!  The application may be doing too much work on its main thread.
+12-31 14:13:50.026 11112 11130 I TestRunner: finished: e_word(com.omnifile.uitest.AppTest)
+12-31 14:13:50.028 11112 11130 I TestRunner: run finished: 1 tests, 0 failed, 0 ignored
