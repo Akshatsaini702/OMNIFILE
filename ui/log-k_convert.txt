@@ -1,0 +1,9 @@
+--------- beginning of main
+12-31 14:17:28.975 13248 13266 I TestRunner: run started: 1 tests
+12-31 14:17:28.976 13248 13266 I TestRunner: started: k_convert(com.omnifile.uitest.AppTest)
+12-31 14:17:31.573 13295 13295 I Choreographer: Skipped 125 frames!  The application may be doing too much work on its main thread.
+12-31 14:17:38.315 13295 13295 I Choreographer: Skipped 41 frames!  The application may be doing too much work on its main thread.
+12-31 14:17:41.046 13295 13295 I Choreographer: Skipped 31 frames!  The application may be doing too much work on its main thread.
+12-31 14:17:42.909 13295 13295 I Choreographer: Skipped 34 frames!  The application may be doing too much work on its main thread.
+12-31 14:17:44.984 13248 13266 I TestRunner: finished: k_convert(com.omnifile.uitest.AppTest)
+12-31 14:17:44.986 13248 13266 I TestRunner: run finished: 1 tests, 0 failed, 0 ignored
