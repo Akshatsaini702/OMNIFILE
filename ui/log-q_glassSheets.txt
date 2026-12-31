@@ -1,0 +1,6 @@
+--------- beginning of main
+12-31 14:28:20.484 15485 15503 I TestRunner: run started: 1 tests
+12-31 14:28:20.485 15485 15503 I TestRunner: started: q_glassSheets(com.omnifile.uitest.AppTest)
+12-31 14:28:21.696 15533 15533 I Choreographer: Skipped 46 frames!  The application may be doing too much work on its main thread.
+12-31 14:28:51.251 15485 15503 I TestRunner: finished: q_glassSheets(com.omnifile.uitest.AppTest)
+12-31 14:28:51.258 15485 15503 I TestRunner: run finished: 1 tests, 0 failed, 0 ignored
