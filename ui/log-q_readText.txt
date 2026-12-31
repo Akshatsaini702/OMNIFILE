@@ -1,0 +1,6 @@
+--------- beginning of main
+12-31 14:29:03.280 15681 15699 I TestRunner: run started: 1 tests
+12-31 14:29:03.282 15681 15699 I TestRunner: started: q_readText(com.omnifile.uitest.AppTest)
+12-31 14:29:05.653 15731 15731 I Choreographer: Skipped 95 frames!  The application may be doing too much work on its main thread.
+12-31 14:29:15.146 15681 15699 I TestRunner: finished: q_readText(com.omnifile.uitest.AppTest)
+12-31 14:29:15.148 15681 15699 I TestRunner: run finished: 1 tests, 0 failed, 0 ignored

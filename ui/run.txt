@@ -46,3 +46,5 @@
 14:28:11   passed
 14:28:20 test q_glassSheets, try 1
 14:28:52   passed
+14:29:03 test q_readText, try 1
+14:29:16   passed
