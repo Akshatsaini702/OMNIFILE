@@ -1,0 +1,5 @@
+V3.0 Signer: certificate DN: CN=Handover test
+V3.0 Signer: certificate SHA-256 digest: 8e594bb1250de6aa8eee90c2879cf3bf8d0386f591a37422ba4264911eaac6a2
+V3.0 Signer: certificate SHA-1 digest: 3aebdfc94a1ea28758ca46c86dc8c9426d9217a7
+V3.0 Signer: certificate MD5 digest: 2a4a9577be7a0128a2b07024d8dfede5
+Handover works: the old key af52b96d4871236af4d55d0dcd6515df78529042a2058c2a3364b6f5482bd869 vouches for the new one 8e594bb1250de6aa8eee90c2879cf3bf8d0386f591a37422ba4264911eaac6a2

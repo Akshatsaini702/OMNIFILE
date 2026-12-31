@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.omnifile.engine.EngineTest" tests="31" skipped="0" failures="0" errors="0" timestamp="2026-12-31T13:52:16" hostname="runnervmtxfie" time="8.974">
+  <properties/>
+  <testcase name="chosenNamesAreSafeAndNumbered" classname="com.omnifile.engine.EngineTest" time="0.156"/>
+  <testcase name="storedResultsAreFresh" classname="com.omnifile.engine.EngineTest" time="2.984"/>
+  <testcase name="findAcrossRuns" classname="com.omnifile.engine.EngineTest" time="0.059"/>
+  <testcase name="graphFindsRoutesAndRefusesNonsense" classname="com.omnifile.engine.EngineTest" time="0.081"/>
+  <testcase name="rtfIsRead" classname="com.omnifile.engine.EngineTest" time="0.021"/>
+  <testcase name="typedNumbers" classname="com.omnifile.engine.EngineTest" time="0.001"/>
+  <testcase name="dataConversions" classname="com.omnifile.engine.EngineTest" time="0.214"/>
+  <testcase name="officeSizeIsCountedNotTrusted" classname="com.omnifile.engine.EngineTest" time="0.217"/>
+  <testcase name="csvKeepsWideRowsAndEncoding" classname="com.omnifile.engine.EngineTest" time="1.863"/>
+  <testcase name="archivesRoundTrip" classname="com.omnifile.engine.EngineTest" time="1.048"/>
+  <testcase name="formulasThatCannotBeCalculatedAreMarked" classname="com.omnifile.engine.EngineTest" time="0.226"/>
+  <testcase name="markdownIsEscaped" classname="com.omnifile.engine.EngineTest" time="0.007"/>
+  <testcase name="csvKeepsWhatIsNotANumber" classname="com.omnifile.engine.EngineTest" time="0.082"/>
+  <testcase name="detectsByContentNotName" classname="com.omnifile.engine.EngineTest" time="0.001"/>
+  <testcase name="csvHandlesQuotes" classname="com.omnifile.engine.EngineTest" time="0.001"/>
+  <testcase name="workbookPasswordSurvivesSaving" classname="com.omnifile.engine.EngineTest" time="0.708"/>
+  <testcase name="palettePictures" classname="com.omnifile.engine.EngineTest" time="0.199"/>
+  <testcase name="hiddenDocumentTypesAreRefused" classname="com.omnifile.engine.EngineTest" time="0.021"/>
+  <testcase name="xmlEntityAttacksAreRefused" classname="com.omnifile.engine.EngineTest" time="0.004"/>
+  <testcase name="formulasAreCalculated" classname="com.omnifile.engine.EngineTest" time="0.285"/>
+  <testcase name="repairKnowsWhichPagesAreEmpty" classname="com.omnifile.engine.EngineTest" time="0.114"/>
+  <testcase name="registryIsConsistent" classname="com.omnifile.engine.EngineTest" time="0.002"/>
+  <testcase name="pageRanges" classname="com.omnifile.engine.EngineTest" time="0.011"/>
+  <testcase name="markdownToHtmlAndBack" classname="com.omnifile.engine.EngineTest" time="0.047"/>
+  <testcase name="hostileArchivesAreStopped" classname="com.omnifile.engine.EngineTest" time="0.417"/>
+  <testcase name="passwordsAreNamedAsSecrets" classname="com.omnifile.engine.EngineTest" time="0.007"/>
+  <testcase name="emailWithAttachment" classname="com.omnifile.engine.EngineTest" time="0.006"/>
+  <testcase name="checksumsAndDuplicates" classname="com.omnifile.engine.EngineTest" time="0.013"/>
+  <testcase name="textKeepsEncodingAndLineEnds" classname="com.omnifile.engine.EngineTest" time="0.003"/>
+  <testcase name="sortsRowsTogether" classname="com.omnifile.engine.EngineTest" time="0.023"/>
+  <testcase name="docxRoundTripKeepsWhatWasNotTouched" classname="com.omnifile.engine.EngineTest" time="0.106"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[ERROR StatusLogger Log4j2 could not find a logging implementation. Please add log4j-core to the classpath. Using SimpleLogger to log to the console...
+[Fatal Error] :1:9: The element type "b" must be terminated by the matching end-tag "</b>".
+]]></system-err>
+</testsuite>

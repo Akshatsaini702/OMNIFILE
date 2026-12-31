@@ -1,0 +1,217 @@
+Starting a Gradle Daemon (subsequent builds will be faster)
+> Task :engine:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :uitest:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :app:preBuild UP-TO-DATE
+> Task :engine:preBuild UP-TO-DATE
+> Task :app:preReleaseBuild UP-TO-DATE
+> Task :engine:preDebugBuild UP-TO-DATE
+> Task :uitest:preBuild UP-TO-DATE
+> Task :uitest:preDebugBuild UP-TO-DATE
+> Task :uitest:generateDebugResValues FROM-CACHE
+> Task :engine:generateDebugResValues FROM-CACHE
+> Task :uitest:generateDebugResources FROM-CACHE
+> Task :engine:generateDebugResources FROM-CACHE
+> Task :engine:packageDebugResources FROM-CACHE
+> Task :uitest:packageDebugResources FROM-CACHE
+> Task :app:mergeReleaseJniLibFolders
+> Task :engine:parseDebugLocalResources FROM-CACHE
+> Task :uitest:parseDebugLocalResources FROM-CACHE
+> Task :uitest:generateDebugRFile FROM-CACHE
+> Task :engine:generateDebugRFile FROM-CACHE
+> Task :uitest:compileDebugKotlin NO-SOURCE
+> Task :uitest:javaPreCompileDebug FROM-CACHE
+> Task :uitest:compileDebugJavaWithJavac NO-SOURCE
+> Task :uitest:preDebugAndroidTestBuild UP-TO-DATE
+> Task :uitest:bundleLibCompileToJarDebug
+> Task :uitest:compileDebugLibraryResources FROM-CACHE
+> Task :uitest:generateDebugAndroidTestResValues FROM-CACHE
+> Task :uitest:writeDebugAarMetadata
+> Task :uitest:mapDebugAndroidTestSourceSetPaths
+> Task :app:buildKotlinToolingMetadata
+> Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :app:generateReleaseBuildConfig
+> Task :app:generateReleaseResValues FROM-CACHE
+> Task :app:generateReleaseResources FROM-CACHE
+> Task :app:checkReleaseDuplicateClasses
+> Task :uitest:checkDebugAndroidTestAarMetadata
+> Task :uitest:generateDebugAndroidTestResources FROM-CACHE
+> Task :app:packageReleaseResources FROM-CACHE
+> Task :app:parseReleaseLocalResources FROM-CACHE
+> Task :uitest:mergeDebugAndroidTestResources FROM-CACHE
+> Task :uitest:extractDeepLinksDebug FROM-CACHE
+> Task :app:createReleaseCompatibleScreenManifests
+> Task :uitest:processDebugManifest FROM-CACHE
+> Task :app:extractDeepLinksRelease FROM-CACHE
+> Task :app:javaPreCompileRelease FROM-CACHE
+> Task :app:desugarReleaseFileDependencies FROM-CACHE
+> Task :app:mergeReleaseStartupProfile
+> Task :uitest:processDebugAndroidTestManifest
+> Task :uitest:processDebugAndroidTestResources FROM-CACHE
+> Task :engine:javaPreCompileDebug FROM-CACHE
+> Task :engine:preDebugUnitTestBuild UP-TO-DATE
+> Task :engine:generateDebugUnitTestStubRFile FROM-CACHE
+> Task :engine:javaPreCompileDebugUnitTest FROM-CACHE
+> Task :engine:preReleaseBuild UP-TO-DATE
+> Task :engine:mergeReleaseJniLibFolders
+> Task :engine:mergeReleaseNativeLibs NO-SOURCE
+> Task :engine:copyReleaseJniLibsProjectOnly
+> Task :engine:generateReleaseResValues FROM-CACHE
+> Task :engine:generateReleaseResources FROM-CACHE
+> Task :engine:packageReleaseResources FROM-CACHE
+> Task :engine:parseReleaseLocalResources FROM-CACHE
+> Task :engine:generateReleaseRFile FROM-CACHE
+> Task :app:mergeExtDexRelease FROM-CACHE
+> Task :app:mergeReleaseNativeLibs
+
+> Task :app:stripReleaseDebugSymbols
+Unable to strip the following libraries, packaging them as they are: libandroidx.graphics.path.so, libavcodec.so, libavcodec_neon.so, libavdevice.so, libavdevice_neon.so, libavfilter.so, libavfilter_neon.so, libavformat.so, libavformat_neon.so, libavutil.so, libavutil_neon.so, libc++_shared.so, libdatastore_shared_counter.so, libffmpegkit.so, libffmpegkit_abidetect.so, libffmpegkit_armv7a_neon.so, libmlkit_google_ocr_pipeline.so, libswresample.so, libswresample_neon.so, libswscale.so, libswscale_neon.so, libzstd-jni-1.5.6-8.so.
+
+> Task :app:extractReleaseNativeSymbolTables FROM-CACHE
+> Task :app:mergeReleaseNativeDebugMetadata NO-SOURCE
+> Task :engine:javaPreCompileRelease FROM-CACHE
+> Task :engine:writeReleaseAarMetadata
+> Task :app:checkReleaseAarMetadata
+> Task :app:mapReleaseSourceSetPaths
+> Task :app:mergeReleaseResources FROM-CACHE
+> Task :engine:extractDeepLinksRelease FROM-CACHE
+> Task :engine:processReleaseManifest FROM-CACHE
+> Task :app:processReleaseMainManifest
+> Task :app:processReleaseManifest
+> Task :app:processReleaseManifestForPackage
+> Task :engine:compileReleaseLibraryResources FROM-CACHE
+> Task :app:processReleaseResources
+> Task :engine:prepareReleaseArtProfile
+> Task :app:mergeReleaseArtProfile
+> Task :app:mergeReleaseShaders
+> Task :app:compileReleaseShaders NO-SOURCE
+> Task :app:generateReleaseAssets UP-TO-DATE
+> Task :engine:mergeReleaseShaders
+> Task :engine:compileReleaseShaders NO-SOURCE
+> Task :engine:generateReleaseAssets UP-TO-DATE
+> Task :engine:packageReleaseAssets
+> Task :app:mergeReleaseAssets
+> Task :app:compressReleaseAssets FROM-CACHE
+> Task :app:extractReleaseVersionControlInfo
+> Task :app:optimizeReleaseResources
+> Task :app:collectReleaseDependencies
+> Task :app:sdkReleaseDependencyData
+> Task :app:validateSigningRelease
+> Task :app:writeReleaseAppMetadata
+> Task :app:writeReleaseSigningConfigVersions
+> Task :engine:preDebugAndroidTestBuild UP-TO-DATE
+> Task :engine:writeDebugAarMetadata
+> Task :engine:checkDebugAndroidTestAarMetadata
+> Task :engine:compileDebugLibraryResources FROM-CACHE
+> Task :engine:generateDebugAndroidTestResValues FROM-CACHE
+> Task :engine:mapDebugAndroidTestSourceSetPaths
+> Task :engine:generateDebugAndroidTestResources FROM-CACHE
+> Task :engine:mergeDebugAndroidTestResources FROM-CACHE
+> Task :engine:extractDeepLinksDebug FROM-CACHE
+> Task :engine:processDebugManifest FROM-CACHE
+> Task :engine:processDebugAndroidTestManifest
+> Task :engine:processDebugAndroidTestResources FROM-CACHE
+> Task :engine:javaPreCompileDebugAndroidTest FROM-CACHE
+> Task :engine:mergeDebugAndroidTestShaders
+> Task :engine:compileDebugAndroidTestShaders NO-SOURCE
+> Task :engine:generateDebugAndroidTestAssets UP-TO-DATE
+> Task :engine:mergeDebugShaders
+> Task :engine:compileDebugShaders NO-SOURCE
+> Task :engine:generateDebugAssets UP-TO-DATE
+> Task :engine:packageDebugAssets
+> Task :engine:mergeDebugAndroidTestAssets
+> Task :engine:compressDebugAndroidTestAssets FROM-CACHE
+> Task :engine:desugarDebugAndroidTestFileDependencies FROM-CACHE
+> Task :engine:checkDebugAndroidTestDuplicateClasses
+> Task :engine:mergeExtDexDebugAndroidTest FROM-CACHE
+> Task :engine:mergeDebugJniLibFolders
+> Task :engine:mergeDebugNativeLibs NO-SOURCE
+> Task :engine:copyDebugJniLibsProjectOnly
+> Task :engine:mergeDebugAndroidTestJniLibFolders
+> Task :engine:mergeDebugAndroidTestNativeLibs
+
+> Task :engine:stripDebugAndroidTestDebugSymbols
+Unable to strip the following libraries, packaging them as they are: libavcodec.so, libavcodec_neon.so, libavdevice.so, libavdevice_neon.so, libavfilter.so, libavfilter_neon.so, libavformat.so, libavformat_neon.so, libavutil.so, libavutil_neon.so, libc++_shared.so, libffmpegkit.so, libffmpegkit_abidetect.so, libffmpegkit_armv7a_neon.so, libmlkit_google_ocr_pipeline.so, libswresample.so, libswresample_neon.so, libswscale.so, libswscale_neon.so, libzstd-jni-1.5.6-8.so.
+
+> Task :engine:validateSigningDebugAndroidTest
+> Task :engine:writeDebugAndroidTestSigningConfigVersions
+> Task :uitest:javaPreCompileDebugAndroidTest FROM-CACHE
+> Task :uitest:mergeDebugAndroidTestShaders
+> Task :uitest:compileDebugAndroidTestShaders NO-SOURCE
+> Task :uitest:generateDebugAndroidTestAssets UP-TO-DATE
+> Task :uitest:mergeDebugShaders
+> Task :uitest:compileDebugShaders NO-SOURCE
+> Task :uitest:generateDebugAssets UP-TO-DATE
+> Task :uitest:packageDebugAssets
+> Task :uitest:mergeDebugAndroidTestAssets
+> Task :uitest:compressDebugAndroidTestAssets FROM-CACHE
+> Task :uitest:bundleLibRuntimeToJarDebug
+> Task :uitest:desugarDebugAndroidTestFileDependencies FROM-CACHE
+> Task :uitest:processDebugJavaRes NO-SOURCE
+> Task :uitest:checkDebugAndroidTestDuplicateClasses
+> Task :uitest:mergeExtDexDebugAndroidTest FROM-CACHE
+> Task :uitest:bundleLibRuntimeToDirDebug
+> Task :uitest:mergeLibDexDebugAndroidTest FROM-CACHE
+> Task :uitest:mergeDebugJniLibFolders
+> Task :uitest:mergeDebugNativeLibs NO-SOURCE
+> Task :uitest:copyDebugJniLibsProjectOnly
+> Task :uitest:mergeDebugAndroidTestJniLibFolders
+> Task :uitest:mergeDebugAndroidTestNativeLibs NO-SOURCE
+> Task :uitest:stripDebugAndroidTestDebugSymbols NO-SOURCE
+> Task :uitest:validateSigningDebugAndroidTest
+> Task :uitest:writeDebugAndroidTestSigningConfigVersions
+> Task :uitest:compileDebugAndroidTestKotlin
+> Task :uitest:compileDebugAndroidTestJavaWithJavac NO-SOURCE
+> Task :uitest:dexBuilderDebugAndroidTest
+> Task :uitest:mergeDebugAndroidTestGlobalSynthetics FROM-CACHE
+> Task :uitest:processDebugAndroidTestJavaRes
+> Task :uitest:mergeProjectDexDebugAndroidTest
+> Task :uitest:mergeDebugAndroidTestJavaResource
+> Task :uitest:packageDebugAndroidTest
+> Task :uitest:createDebugAndroidTestApkListingFileRedirect
+> Task :uitest:assembleDebugAndroidTest
+> Task :engine:compileDebugKotlin
+> Task :engine:compileReleaseKotlin
+> Task :engine:compileDebugJavaWithJavac
+> Task :engine:processDebugJavaRes
+> Task :engine:bundleLibRuntimeToJarDebug
+> Task :engine:bundleLibCompileToJarDebug
+> Task :engine:compileReleaseJavaWithJavac
+> Task :engine:bundleLibCompileToJarRelease
+> Task :engine:bundleLibRuntimeToDirRelease
+> Task :engine:compileDebugUnitTestKotlin
+> Task :engine:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :engine:processDebugUnitTestJavaRes
+> Task :engine:testDebugUnitTest
+> Task :engine:processReleaseJavaRes
+> Task :engine:bundleLibRuntimeToJarRelease
+> Task :engine:bundleLibRuntimeToDirDebug
+> Task :engine:compileDebugAndroidTestKotlin
+> Task :engine:compileDebugAndroidTestJavaWithJavac NO-SOURCE
+> Task :engine:dexBuilderDebugAndroidTest FROM-CACHE
+> Task :engine:mergeDebugAndroidTestGlobalSynthetics FROM-CACHE
+> Task :engine:processDebugAndroidTestJavaRes
+> Task :engine:mergeProjectDexDebugAndroidTest FROM-CACHE
+> Task :app:kspReleaseKotlin
+> Task :engine:mergeLibDexDebugAndroidTest
+> Task :engine:mergeDebugAndroidTestJavaResource
+> Task :engine:packageDebugAndroidTest
+> Task :engine:createDebugAndroidTestApkListingFileRedirect
+> Task :engine:assembleDebugAndroidTest
+> Task :app:compileReleaseKotlin
+> Task :app:compileReleaseJavaWithJavac
+> Task :app:hiltAggregateDepsRelease FROM-CACHE
+> Task :app:hiltJavaCompileRelease
+> Task :app:processReleaseJavaRes
+> Task :app:transformReleaseClassesWithAsm
+> Task :app:mergeReleaseJavaResource
+> Task :app:dexBuilderRelease
+> Task :app:mergeReleaseGlobalSynthetics FROM-CACHE
+> Task :app:mergeDexRelease
+> Task :app:compileReleaseArtProfile
+> Task :app:packageRelease
+> Task :app:createReleaseApkListingFileRedirect
+> Task :app:assembleRelease
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/gradle-1798725067701.json
+
+BUILD SUCCESSFUL in 2m 30s
+166 actionable tasks: 103 executed, 63 from cache
