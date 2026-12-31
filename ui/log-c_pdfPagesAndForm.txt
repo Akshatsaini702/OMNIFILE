@@ -1,0 +1,10 @@
+--------- beginning of main
+12-31 14:09:28.235 10306 10324 I TestRunner: run started: 1 tests
+12-31 14:09:28.237 10306 10324 I TestRunner: started: c_pdfPagesAndForm(com.omnifile.uitest.AppTest)
+12-31 14:09:30.869 10356 10356 I Choreographer: Skipped 130 frames!  The application may be doing too much work on its main thread.
+12-31 14:09:59.341 10306 10324 I TestRunner: stale copy: Pages was there after asking the app again
+12-31 14:10:04.556 10356 10356 I Choreographer: Skipped 43 frames!  The application may be doing too much work on its main thread.
+12-31 14:10:18.025 10306 10324 I TestRunner: stale copy: Edit text was there after asking the app again
+12-31 14:10:21.087  1671  1671 I Choreographer: Skipped 48 frames!  The application may be doing too much work on its main thread.
+12-31 14:10:23.773 10306 10324 I TestRunner: finished: c_pdfPagesAndForm(com.omnifile.uitest.AppTest)
+12-31 14:10:23.775 10306 10324 I TestRunner: run finished: 1 tests, 0 failed, 0 ignored

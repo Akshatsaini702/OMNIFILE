@@ -8,3 +8,5 @@
 14:08:36   passed
 14:08:42 test c_pdfEditing, try 1
 14:09:21   passed
+14:09:28 test c_pdfPagesAndForm, try 1
+14:10:24   passed
