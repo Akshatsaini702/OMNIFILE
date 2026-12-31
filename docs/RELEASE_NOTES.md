@@ -1,5 +1,9 @@
 **Galaxy S24 FE and nearly every phone made since 2017: download the `arm64-v8a` APK.** `armeabi-v7a` is for older 32-bit phones, `x86_64` for emulators. Needs Android 10 or later. It installs over earlier versions and keeps your settings.
 
+## New in 0.11.0
+
+**Name every file yourself.** Saving a copy, exporting and "Save as PDF" now ask what to call the file, with a name already filled in. Every tool has a File name box too. The ending is added for you, several files are numbered, and nothing is ever overwritten: if the name is taken, "(2)" is added.
+
 ## Fixed in 0.10.1
 
 Repairing a badly damaged PDF now tells the truth. It names the pages that came back blank or incomplete, and refuses a file whose pages are all empty. Before, it said every page opened.

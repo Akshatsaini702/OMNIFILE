@@ -1,6 +1,6 @@
 # Test report
 
-Version 0.10.1, 31 December 2026.
+Version 0.11.0, 31 December 2026.
 
 **Tested on an Android 14 emulator only.** It has the screen shape of a Galaxy S24 FE but no graphics chip, vibration motor, camera or hardware video encoder. No physical phone was used.
 
@@ -8,9 +8,9 @@ Version 0.10.1, 31 December 2026.
 
 | Tests | Count | What they do |
 |---|---|---|
-| Plain JVM tests | 30 | Formulas, CSV, archives, hostile files, data formats |
+| Plain JVM tests | 31 | Formulas, CSV, archives, hostile files, data formats |
 | Engine tests on the emulator | 32 | Work on real files, then reopen and check the results |
-| Screen tests on the emulator | 23 | Drive the finished release app from outside, as a person would |
+| Screen tests on the emulator | 24 | Drive the finished release app from outside, as a person would |
 | Signing handover | 1 | Moves the finished APK to a throwaway key and checks it |
 
 All of them pass in the run that built this release. A release can't be published otherwise. A screen test that fails gets one second try, because the emulator draws slowly.

@@ -1,6 +1,6 @@
 # Development status
 
-Version 0.10.1, 31 December 2026.
+Version 0.11.0, 31 December 2026.
 
 Four words are used the same way in every document here:
 
@@ -19,6 +19,7 @@ Four words are used the same way in every document here:
 | Compression | Verified | Five levels and a target size. A target can be impossible, and the app then says so |
 | Conversion | Verified for the 605 routes that were run | Six more were refused correctly. Routes without a test are experimental |
 | PDF viewing, search, marking, forms, pages | Verified | |
+| Naming new files | Verified | For every tool and for saving or exporting from the editors. The quick "convert and edit" buttons and extracting from inside an archive still choose a name themselves |
 | PDF repair | Verified | Lost contents can't be brought back. The app names the pages that are blank or incomplete |
 | PDF redaction | Verified | Redacted pages become pictures, so their text can't be selected any more |
 | PDF text editing | Partial | One line at a time, and the font may change |

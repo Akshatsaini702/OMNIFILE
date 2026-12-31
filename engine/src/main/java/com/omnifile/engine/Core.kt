@@ -25,6 +25,12 @@ data class Result(val files: List<File>, val note: String = "", val shrunk: List
 object Names {
     fun base(name: String): String = name.replace(Regex("\\.(tar\\.\\w+|[A-Za-z0-9]{1,8})$"), "").ifBlank { name }
     fun clean(name: String): String = name.replace(Regex("[\\\\/:*?\"<>|\\p{Cntrl}]"), "_").trim().take(150).ifBlank { "file" }
+    /** What a person typed as a name, without the ending, which always follows the file's real type. Null when nothing usable is left. */
+    fun typed(v: String, ext: String): String? { var n = v.trim(); if (ext.isNotEmpty() && n.endsWith(".$ext", true)) n = n.dropLast(ext.length + 1)
+        n = n.replace(Regex("[\\\\/:*?\"<>|\\p{Cntrl}]"), "_").trimStart('.', ' ').trimEnd('.', ' '); while (n.toByteArray().size > 200) n = n.dropLast(1); return n.trimEnd('.', ' ').ifEmpty { null } }
+    /** New names for [files], keeping each ending: "Trip.pdf" for one, "Trip 1.jpg", "Trip 2.jpg" for several. Folders have no ending. */
+    fun chosen(want: String?, files: List<Pair<String, Boolean>>): List<Pair<String, String>> { val own = files.map { (n, dir) -> if (dir) n to "" else base(n) to n.removePrefix(base(n)).removePrefix(".") }
+        val w = "${files.size}".length; return own.mapIndexed { i, (b, e) -> val n = want?.let { typed(it, e) } ?: return@mapIndexed b to e; (if (files.size == 1) n else "$n ${"${i + 1}".padStart(w, '0')}") to e } }
     /** A path in [dir] that does not exist yet: "name.ext", "name (2).ext", ... */
     fun free(dir: File, base: String, ext: String): File {
         dir.mkdirs()

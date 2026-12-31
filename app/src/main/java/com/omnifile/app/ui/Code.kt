@@ -97,8 +97,8 @@ private fun assist(a: TextFieldValue, n: TextFieldValue, f: String): TextFieldVa
     }
     fun put(n: TextFieldValue) { if (n.text != tv.text) { val now = System.currentTimeMillis(); if (now - lastPush > 700 || Math.abs(n.text.length - tv.text.length) > 1) { undo.add(tv); if (undo.size > 200) undo.removeAt(0); lastPush = now }; redo.clear(); valid = false; problem = null }; tv = n }
     fun tool(b: (String) -> String) { try { val r = b(tv.text); if (r != tv.text) put(TextFieldValue(r)); problem = null; vm.haptics.done() } catch (p: Data.Problem) { problem = p; vm.haptics.failed() } catch (e: Exception) { vm.toast = e.message; vm.haptics.failed() } }
-    fun save(over: Boolean, then: () -> Unit = {}) { scope.launch { saving = true
-        try { val t = vm.files.saveAs(file, if (over) file.name else Names.base(file.name) + " edited" + file.name.removePrefix(Names.base(file.name)), over) { TextFiles.write(it, tv.text, src) }; clean = tv.text; vm.haptics.done(); vm.toast = "Saved as ${t.name}."; then() }
+    fun save(over: Boolean, then: () -> Unit = {}) { scope.launch { val n = if (over) file.name else vm.name(Names.base(file.name) + " edited", file.name.removePrefix(Names.base(file.name)).removePrefix(".")) ?: return@launch; saving = true
+        try { val t = vm.files.saveAs(file, n, over) { TextFiles.write(it, tv.text, src) }; clean = tv.text; vm.haptics.done(); vm.toast = "Saved as ${t.name}."; then() }
         catch (e: Throwable) { if (e is CancellationException) throw e; vm.haptics.failed(); vm.toast = e.message } finally { saving = false } } }
     fun reveal(i: Int) { layout?.let { l -> scope.launch { sc.animateScrollTo((l.getLineTop(l.getLineForOffset(i.coerceIn(0, l.layoutInput.text.length))) - 200).toInt().coerceAtLeast(0)) } } }
     fun jump(line: Int) { val i = tv.text.lineSequence().take(line - 1).sumOf { it.length + 1 }.coerceIn(0, tv.text.length); tv = tv.copy(selection = TextRange(i)); reveal(i) }
