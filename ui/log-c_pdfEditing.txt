@@ -1,0 +1,11 @@
+--------- beginning of main
+12-31 14:08:42.948 10059 10077 I TestRunner: run started: 1 tests
+12-31 14:08:42.949 10059 10077 I TestRunner: started: c_pdfEditing(com.omnifile.uitest.AppTest)
+12-31 14:08:46.325 10108 10108 I Choreographer: Skipped 138 frames!  The application may be doing too much work on its main thread.
+12-31 14:08:54.508 10108 10108 I Choreographer: Skipped 34 frames!  The application may be doing too much work on its main thread.
+12-31 14:09:09.844  1671  1671 I Choreographer: Skipped 33 frames!  The application may be doing too much work on its main thread.
+12-31 14:09:10.617  1671  1671 I Choreographer: Skipped 40 frames!  The application may be doing too much work on its main thread.
+12-31 14:09:10.919 10108 10108 I Choreographer: Skipped 52 frames!  The application may be doing too much work on its main thread.
+12-31 14:09:19.819 10108 10108 I Choreographer: Skipped 46 frames!  The application may be doing too much work on its main thread.
+12-31 14:09:20.986 10059 10077 I TestRunner: finished: c_pdfEditing(com.omnifile.uitest.AppTest)
+12-31 14:09:20.988 10059 10077 I TestRunner: run finished: 1 tests, 0 failed, 0 ignored

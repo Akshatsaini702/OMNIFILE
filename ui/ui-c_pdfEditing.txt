@@ -1,0 +1,8 @@
+
+com.omnifile.uitest.AppTest:.
+
+Time: 38.039
+
+OK (1 test)
+
+

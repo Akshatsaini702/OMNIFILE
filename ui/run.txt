@@ -6,3 +6,5 @@
 14:00:50   passed
 14:00:52 test b_openEverySample, try 1
 14:08:36   passed
+14:08:42 test c_pdfEditing, try 1
+14:09:21   passed
